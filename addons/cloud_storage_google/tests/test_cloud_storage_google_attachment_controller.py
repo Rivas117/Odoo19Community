@@ -49,7 +49,12 @@ class TestCloudStorageAttachmentController(HttpCaseWithUserDemo, TestCloudStorag
                                 "id": attachment.id,
                                 "mimetype": "text/x-python",
                                 "name": "__init__.py",
+<<<<<<< 4f2af832f3aad7c8ca9d7e22f111cffcbeadaae3
                                 "raw_access_token": limited_field_access_token(attachment, "raw"),
+||||||| 6abc3e445d6cc7328e91d45b680419e39d0295a6
+=======
+                                "res_model": attachment.res_model,
+>>>>>>> 2d8d5283fb60748b00f04784f9548206e1730a4f
                                 "res_name": False,
                                 "thread": False,
                                 "voice": False,
