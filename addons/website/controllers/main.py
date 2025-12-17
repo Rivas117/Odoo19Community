@@ -587,8 +587,175 @@ class Website(Home):
         order = order or 'name ASC'
         return 'is_published desc, %s, id desc' % order
 
+    def _sort_results_by_match_priority(self, results, phrase, sort_by_model=False):
+        # Order of priority right now:
+        # name > tags > body
+        # The lower the score, the higher it will be in the results
+        # 0 is the best score
+        def find_all(result_str, term):
+            if not term:
+                return
+            start = 0
+            while True:
+                start = result_str.find(term, start)
+                if start == -1:
+                    return
+                yield start
+                start += len(term)
+
+        def get_best_distance_between_two_words(size_a, list_index_a, size_b, list_index_b):
+            best_distance = None
+            for index_a in list_index_a:
+                goal_after = index_a + size_a
+                goal_before = index_a - size_b
+                for index_b in list_index_b:
+                    if index_b < index_a:
+                        distance = goal_before - index_b
+                    else:
+                        distance = index_b - goal_after
+                    if best_distance is None or best_distance > distance:
+                        best_distance = distance
+            return best_distance
+        
+        def get_best_distance(terms, hits):
+            best_distance = None
+            penalty = 0
+            valid_terms_index = {}
+
+            # Check what terms are actually found and save them
+            # Apply a penalty each time a term doesn't have a hit
+            for t in terms:
+                if not hits[t]:
+                    penalty += 30
+                else:
+                    valid_terms_index[t] = 0
+
+            if len(valid_terms_index) < 2:
+                return penalty
+            
+            window_size = len(valid_terms_index)
+            def compute_distance(indexes, sizes):
+                # We sort the index list and sum the distance between each words
+                # while taking into account the words sizes
+                sorted_indexes = sorted(indexes)
+                res = 0
+                for prev_index, prev_size, index in zip(sorted_indexes, sizes, sorted_indexes[1:]):
+                    res += index - (prev_index + prev_size)
+                return res
+
+            # We set the first distance as a reference
+            indexes = [hits[t][valid_terms_index[t]] for t in valid_terms_index]
+            sizes = [len(t) for t in valid_terms_index]
+            best_distance = compute_distance(indexes, sizes)
+
+            # Loop through all the hit indexes to get the best distance between all the terms 
+            while True:
+                going_next = False
+                next_indexes = {}
+                for t in valid_terms_index:
+                    if valid_terms_index[t] + 1 < len(hits[t]):
+                        next_indexes[t] = hits[t][valid_terms_index[t] + 1]
+                        going_next = True
+                print("candidates", next_indexes)
+                if not going_next:
+                    break
+
+                # Compare the list of potential next indexes with the previous indexes, to see which one should come next 
+                # For now We are choosing the smallest of all the next indexes, see if it's the best way
+                next_valid_term = min(next_indexes, key=next_indexes.get)
+                valid_terms_index[next_valid_term] += 1
+                # Recalculate the distance with the new chosen index 
+                indexes = [hits[t][valid_terms_index[t]] for t in valid_terms_index]
+                print("indexes", indexes)
+                distance = compute_distance(indexes, sizes)
+                if distance < best_distance:
+                    best_distance = distance
+
+            if best_distance is None:
+                return penalty
+            else:
+                best_distance += penalty
+            return best_distance
+
+        NAME_MATCH_PENALTY = 0
+        TAG_MATCH_PENALTY = 10
+        DESC_MATCH_PENALTY = 20
+        MISSING_TERM_PENALTY = 80
+        # The name has the priority over the description,
+        # so at the same distance the name should have a better score
+        DESC_DISTANCE_MULTIPLIER = 1.2
+        NO_PROXIMITY_MATCH_PENALTY = 30
+
+        scored_results = []
+        term_list = [t for t in (phrase or '').lower().split() if t]
+
+        for result in results:
+            desc = next((result.get(field) for field in ('arch', 'content', 'description') if result.get(field)), '')
+            name = (result.get('name') or '').lower()
+            desc = desc.lower()
+            score = NAME_MATCH_PENALTY
+            name_hits = {}
+            desc_hits = {}
+            for i, term in enumerate(term_list):
+                has_tag_match = any(
+                    term in (tag.get('name') or '').lower()
+                    for tag in result.get('tag_ids', [])
+                )
+                index_in_name = list(find_all(name, term))
+                name_hits[term] = index_in_name
+                index_in_desc = list(find_all(desc, term))
+                desc_hits[term] = index_in_desc
+
+                if index_in_name:
+                    score += NAME_MATCH_PENALTY
+                elif has_tag_match:
+                    score += TAG_MATCH_PENALTY
+                elif index_in_desc:
+                    score += DESC_MATCH_PENALTY
+                else:
+                    score += MISSING_TERM_PENALTY
+
+                if i > 0:
+                    previous_term = term_list[i - 1]
+                    best_name_gap = get_best_distance_between_two_words(
+                        len(previous_term),
+                        name_hits[previous_term],
+                        len(term),
+                        name_hits[term]
+                    )
+                    best_desc_gap = get_best_distance_between_two_words(
+                        len(previous_term),
+                        desc_hits[previous_term],
+                        len(term),
+                        desc_hits[term]
+                    )
+                    if best_desc_gap:
+                        best_desc_gap *= DESC_DISTANCE_MULTIPLIER
+                    candidates = [c for c in (best_name_gap, best_desc_gap) if c is not None]
+                    if candidates:
+                        score += min(candidates)
+                    else:
+                        score += NO_PROXIMITY_MATCH_PENALTY
+            score = get_best_distance(term_list, desc_hits)
+            print("final score", score)
+            scored_results.append((score, result))
+
+        results = [res for score, res in sorted(scored_results, key=lambda x: x[0])]
+        if sort_by_model:
+            # When sorted by model, we group all the results by model
+            # The model with the best result score first, and so on
+            models = []
+            for res in results:
+                if res.get('model') not in models:
+                    models.append(res.get('model'))
+            results_by_model = []
+            for model in models:
+                results_by_model += [res for res in results if res.get('model') == model]
+            return results_by_model
+        return results
+
     @http.route('/website/snippet/autocomplete', type='jsonrpc', auth='public', website=True, readonly=True)
-    def autocomplete(self, search_type=None, term=None, order=None, limit=5, max_nb_chars=999, options=None):
+    def autocomplete(self, search_type=None, term=None, order=None, limit=5, max_nb_chars=999, options=None, better_sort=False):
         """
         Returns list of results according to the term and options
 
@@ -621,7 +788,6 @@ class Website(Home):
             }
         term = fuzzy_term or term
         search_results = request.website._search_render_results(search_results, limit)
-
         mappings = []
         results_data = []
         for search_result in search_results:
@@ -632,6 +798,8 @@ class Website(Home):
         if search_type == 'all':
             # Only supported order for 'all' is on name
             results_data.sort(key=lambda r: r.get('name', ''), reverse='name desc' in order)
+        if better_sort:
+            results_data = self._sort_results_by_match_priority(results_data, term, False)
         results_data = results_data[:limit]
         result = []
         for record in results_data:
