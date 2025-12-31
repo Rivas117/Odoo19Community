@@ -159,6 +159,15 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
         return address_node
 
     def _get_party_node(self, vals):
+
+        def _format_norwegian_vat(vat):
+            if vat:
+                if not vat.startswith('NO'):
+                    vat = 'NO' + vat
+                if not vat.endswith('MVA'):
+                    vat += 'MVA'
+            return vat
+
         party_node = super()._get_party_node(vals)
 
         partner = vals['partner']
@@ -209,6 +218,11 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
                 'cbc:CompanyID': {'_text': "Foretaksregisteret"},
                 'cac:TaxScheme': {'cbc:ID': {'_text': 'TAX'}},
             })
+
+            vat = _format_norwegian_vat(commercial_partner.vat)
+            party_node['supplierCompanyID'] = vat
+            party_node['cac:PartyTaxScheme'][0]['cbc:CompanyID']['_text'] = vat
+            party_node['cac:PartyLegalEntity']['cbc:CompanyID']['_text'] = vat
 
         if commercial_partner.country_code == 'NL':
             # For NL, VAT can be used as a Peppol endpoint, but KVK/OIN has to be used as PartyLegalEntity/CompanyID
@@ -654,7 +668,7 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
                 })
 
         if vals['supplier'].country_id.code == 'NO':
-            vat = vals['supplier'].vat
+            vat = vals['document_node']['cac:AccountingSupplierParty']['cac:Party'].get('supplierCompanyID')
             constraints.update({
                 # NO-R-001: For Norwegian suppliers, a VAT number MUST be the country code prefix NO followed by a
                 # valid Norwegian organization number (nine numbers) followed by the letters MVA.
