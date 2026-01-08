@@ -767,14 +767,13 @@ test("basic top bar rendering", async () => {
     await contains(".o-mail-DiscussContent-threadName", { value: "Starred messages" });
     await click(".o-mail-DiscussSidebarChannel-itemName:text('General')");
     await contains(".o-mail-DiscussContent-threadName", { value: "General" });
-    await contains(".o-mail-DiscussContent-header button", { count: 8 });
+    await contains(".o-mail-DiscussContent-header button", { count: 7 });
     await contains(".o-mail-DiscussContent-header button[title='Start Video Call']");
     await contains(".o-mail-DiscussContent-header button[title='Start Call']");
     await contains(".o-mail-DiscussContent-header button[title='Notification Settings']");
     await contains(".o-mail-DiscussContent-header button[title='Search Messages']");
     await contains(".o-mail-DiscussContent-header button[title='Threads']");
     await contains(".o-mail-DiscussContent-header button[title='Attachments']");
-    await contains(".o-mail-DiscussContent-header button[title='Pinned Messages']");
     await contains(".o-mail-DiscussContent-header button[title='Members']");
 });
 
@@ -2368,7 +2367,7 @@ test("Escape key should focus the composer if it's not focused", async () => {
     const channelId = pyEnv["discuss.channel"].create({ name: "General" });
     await start();
     await openDiscuss(channelId);
-    await click("button[title='Pinned Messages']");
+    await click("button[title='Attachments']");
     triggerHotkey("escape");
     await contains(".o-mail-Composer-input:focus");
 });

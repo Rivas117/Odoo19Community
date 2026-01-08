@@ -19,6 +19,7 @@ registerThreadAction("pinned-messages", {
     actionPanelOuterClass: "o-discuss-PinnedMessagesPanel bg-inherit",
     condition: ({ channel, owner }) =>
         channel &&
+        channel.pinnedMessages?.length > 0 &&
         (!owner.props.chatWindow || owner.props.chatWindow.isOpen) &&
         !owner.isDiscussSidebarChannelActions,
     icon: "fa fa-fw fa-thumb-tack",
@@ -131,6 +132,7 @@ registerThreadAction("notification-settings", {
 registerThreadAction("attachments", {
     actionPanelComponent: AttachmentPanel,
     actionPanelComponentProps: ({ channel }) => ({ channel }),
+    actionPanelOuterClass: "o-discuss-AttachmentPanel bg-inherit",
     condition: ({ owner, channel }) =>
         channel?.hasAttachmentPanel &&
         (!owner.props.chatWindow || owner.props.chatWindow.isOpen) &&
