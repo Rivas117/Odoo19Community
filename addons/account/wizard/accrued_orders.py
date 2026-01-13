@@ -200,10 +200,18 @@ class AccountAccruedOrdersWizard(models.TransientModel):
                             unit_price=formatLang(self.env, order_line.price_unit, currency_obj=order.currency_id),
                         )
                     else:
+                        qty_to_invoice = order_line.qty_delivered_at_date - order_line.qty_invoiced_at_date
                         expense_account, stock_variation_account = self._get_product_expense_and_stock_var_accounts(product)
                         account = self._get_computed_account(order, product, is_purchase)
-                        amount_currency = order_line.amount_to_invoice_at_date
-                        amount = order.currency_id._convert(amount_currency, self.company_id.currency_id, self.company_id)
+                        if qty_to_invoice > 0:
+                            # Invoices to be issued.
+                            amount_currency = order_line.amount_to_invoice_at_date
+                            amount = order.currency_id._convert(amount_currency, self.company_id.currency_id, self.company_id)
+                        elif qty_to_invoice < 0:
+                            # Invoiced not delivered.
+                            posted_invoice_line = order_line.invoice_lines.filtered(lambda ivl:ivl.move_id.state == 'posted')[0]
+                            amount_currency = qty_to_invoice * posted_invoice_line.price_unit
+                            amount = order.currency_id._convert(amount_currency, self.company_id.currency_id, self.company_id)
                         label = _(
                             '%(order)s - %(order_line)s; %(quantity_invoiced)s Invoiced, %(quantity_delivered)s Delivered at %(unit_price)s each',
                             order=order.name,
@@ -213,8 +221,39 @@ class AccountAccruedOrdersWizard(models.TransientModel):
                             unit_price=formatLang(self.env, order_line.price_unit, currency_obj=order.currency_id),
                         )
                         if expense_account and stock_variation_account:
-                            label += " (*)"
-                            amounts_by_perpetual_account[expense_account, stock_variation_account] += amount
+                            # Evaluate if there are more invoiced or more delivered.
+                            if qty_to_invoice > 0:
+                                # Invoices to be issued.
+                                perpetual_amount = qty_to_invoice * product.standard_price
+                                amounts_by_perpetual_account[expense_account, stock_variation_account] += perpetual_amount
+                            elif qty_to_invoice < 0:
+                                # Invoiced not delivered.
+                                label += " (*)"
+                                posted_invoice_lines = order_line.invoice_lines.filtered(lambda ivl:ivl.move_id.state == 'posted')
+                                expense_invoice_lines = posted_invoice_lines.move_id.line_ids.filtered(lambda ivl:
+                                    ivl.move_id.state == 'posted' and\
+                                    ivl.account_id == expense_account
+                                )
+                                invoiced_quantity = sum(posted_invoice_lines.mapped('quantity'))
+                                sum_amount = sum(expense_invoice_lines.mapped('debit'))
+                                invoiced_unit_price = sum_amount / invoiced_quantity
+                                perpetual_amount = invoiced_unit_price * qty_to_invoice
+                                amounts_by_perpetual_account[expense_account, stock_variation_account] += perpetual_amount
+
+
+                            # # Get value back from stock moves linked to SO line.
+                            # done_moves = order_line.move_ids.filtered(lambda mv: mv.state == 'done')
+                            # perpetual_amount_currency = sum(done_moves.mapped('value'))
+                            # received_perpetual_amount = order.currency_id._convert(perpetual_amount_currency, self.company_id.currency_id, self.company_id)
+                            # # Get invoiced value.
+                            # posted_invoice_lines = order_line.invoice_lines.filtered(lambda ivl: ivl.move_id.state == 'posted')
+                            # invoiced_perpetual_amount = sum(posted_invoice_lines.mapped('amount_currency'))
+                            # if invoiced_perpetual_amount:
+                            #     invoiced_perpetual_amount += order_line.price_subtotal
+                            # perpetual_amount = received_perpetual_amount + invoiced_perpetual_amount
+                            # if not float_is_zero(perpetual_amount, precision_rounding=order_line.currency_id.rounding):
+                            #     label += " (*)"
+                            #     amounts_by_perpetual_account[expense_account, stock_variation_account] += perpetual_amount
                     distribution = order_line.analytic_distribution if order_line.analytic_distribution else {}
                     values = _get_aml_vals(order, amount, amount_currency, account.id, label=label, analytic_distribution=distribution)
                     move_lines.append(Command.create(values))
