@@ -3,7 +3,13 @@ import { setupEditor, testEditor } from "../_helpers/editor";
 import { getContent } from "../_helpers/selection";
 import { execCommand } from "../_helpers/userCommands";
 import { simulateArrowKeyPress } from "../_helpers/user_actions";
+<<<<<<< a60570453c671c23acb66ee8c00745e7b9ec03ab
 import { animationFrame, keyDown, keyUp, press } from "@odoo/hoot-dom";
+||||||| f5da5197620ad12302b40ff1702a9cda5007aaa3
+import { animationFrame } from "@odoo/hoot-dom";
+=======
+import { animationFrame, click, tick } from "@odoo/hoot-dom";
+>>>>>>> d5fe3ba8b832df2da327b7ea1317993f1cc0119b
 
 async function insertSeparator(editor) {
     execCommand(editor, "insertSeparator");
@@ -150,5 +156,19 @@ describe("insert separator", () => {
         await animationFrame();
 
         expect(getContent(el)).toBe(`<p>[abc]</p><hr contenteditable="false"><p>xyz</p>`);
+    });
+
+    test("should remove custom selection on separator when click outside of editor", async () => {
+        const { el } = await setupEditor('<p>[abc</p><hr contenteditable="false"><p>xyz]</p>');
+        expect(getContent(el)).toBe(
+            `<p>[abc</p><hr contenteditable="false" class="o_selected_hr"><p>xyz]</p>`
+        );
+
+        const selection = document.getSelection();
+        await click(document.body);
+        selection.setPosition(document.body);
+        await tick();
+
+        expect(getContent(el)).toBe(`<p>abc</p><hr contenteditable="false"><p>xyz</p>`);
     });
 });
