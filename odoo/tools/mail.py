@@ -469,6 +469,32 @@ def html_sanitize(src, silent=True, sanitize_tags=True, sanitize_attributes=Fals
     return markupsafe.Markup(sanitized)
 
 # ----------------------------------------------------------
+# lxml manipulation helpers
+# ----------------------------------------------------------
+
+
+def lxml_remove_element(element, tail_separator='\n'):
+    """Remove an lxml element, mutating its parent tree and preserving its tail."""
+    parent_element = element.getparent()
+    if parent_element is None:
+        return False
+    # combine element tail with sibling tail or parent text
+    # this is safe as both are escaped xml text and will again be serialized as such
+    if element.tail:
+        if (previous_sibling := element.getprevious()) is not None:
+            previous_sibling.tail = (
+                (previous_sibling.tail or '')
+                + ((tail_separator + element.tail.strip()) if element.tail and element.tail.strip() else '')
+            ) or previous_sibling.tail
+        else:
+            parent_element.text = (
+                (parent_element.text or '')
+                + ((tail_separator + element.tail.strip()) if element.tail and element.tail.strip() else '')
+            ) or parent_element.tail
+    parent_element.remove(element)
+    return True
+
+# ----------------------------------------------------------
 # HTML/Text management
 # ----------------------------------------------------------
 
@@ -518,6 +544,24 @@ def html_keep_url(text):
         idx = item.end()
     final += text[idx:]
     return final
+
+
+def html_remove_xpath(body, xpath_expression):
+    """Remove all elements matching some xpath."""
+    body_is_markup = isinstance(body, markupsafe.Markup)
+    parsed_body_root = html.fragment_fromstring(body, create_parent='div')
+    quoted_elements = parsed_body_root.xpath(xpath_expression)
+    for element in quoted_elements:
+        if element != parsed_body_root:
+            lxml_remove_element(element)
+    # if the input body was already a single node with no trailing string, avoid adding wrapper div
+    root_children = parsed_body_root.getchildren()
+    if len(root_children) == 1 and not root_children[0].tail:
+        parsed_body_root = root_children[0]
+    final_body = html.tostring(parsed_body_root, encoding='utf-8').decode(encoding='utf-8')
+    if body_is_markup:
+        return markupsafe.Markup(final_body)
+    return final_body
 
 
 def html_to_inner_content(html):
