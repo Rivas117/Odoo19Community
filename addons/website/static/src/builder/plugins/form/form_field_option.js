@@ -130,9 +130,6 @@ export class FormFieldOption extends BaseOptionComponent {
         });
         // TODO select field's hack ?
     }
-    get canHaveTextValidationCondition() {
-        return ["text", "email", "tel", "url", "search", "password", "number"];
-    }
     get isTextConditionValueVisible() {
         const el = this.env.getEditingElement();
         const dependencyEl = getDependencyEl(el);
@@ -159,6 +156,23 @@ export class FormFieldOption extends BaseOptionComponent {
         );
     }
     /**
+     * Determines the visibility of the builder list input field used for
+     * validation.
+     *
+     * @returns {boolean} Whether the builder list input should be visible.
+     */
+    get isMultipleTextConditionForRequirementOptionVisible() {
+        const el = this.env.getEditingElement();
+        return (
+            el.dataset.requirementComparator &&
+            !this.domStateCurrentFieldInput.hasDateTimePicker &&
+            (this.domStateCurrentFieldInput.isTextArea ||
+                ["text", "email", "tel", "url", "search", "password"].includes(
+                    this.domStateCurrentFieldInput.type
+                ))
+        );
+    }
+    /**
      * Determines the visibility of the text condition input field used for
      * validation.
      *
@@ -166,12 +180,10 @@ export class FormFieldOption extends BaseOptionComponent {
      */
     get isTextConditionForRequirementOptionVisible() {
         const el = this.env.getEditingElement();
-        const currentFieldInputEl = getCurrentFieldInputEl(el);
         return (
             el.dataset.requirementComparator &&
             !this.domStateCurrentFieldInput.hasDateTimePicker &&
-            (this.domStateCurrentFieldInput.isTextArea ||
-                this.canHaveTextValidationCondition.includes(currentFieldInputEl.type))
+            this.domStateCurrentFieldInput.type === "number"
         );
     }
     get isTextConditionOperatorVisible() {
