@@ -3510,6 +3510,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             self.start_pos_tour("test_confirm_coupon_programs_one_by_one", login="pos_user")
             self.assertEqual(sync_counter['count'], 6)
 
+<<<<<<< 00b042c264c25d8e2ee4b019915a3f76fc04dc39
     def test_specific_reward_product_tax_included_excluded(self):
         """This test makes sure that the value of a reward applied on a specific product is
         the same whether the tax is included or excluded in the product price.
@@ -3601,6 +3602,23 @@ class TestUi(TestPointOfSaleHttpCommon):
         # Discount should be the same even if tax mode is changed
         self.start_tour(f"/pos/ui/{self.main_pos_config.id}", 'test_order_reward_product_tax_included_excluded', login="pos_user")
 
+||||||| 311e0dc34c26f91b255223c7452d39af7f2a5053
+=======
+    def test_loyalty_is_not_processed_for_draft_order(self):
+        """Test that loyalty is not processed for draft orders"""
+        self.env['loyalty.program'].search([]).write({'active': False})
+        trusted_pos_config = self.main_pos_config.copy()
+        loyalty_program = self.create_programs([('Loyalty P', 'loyalty')])['Loyalty P']
+        partner = self.env['res.partner'].create({'name': 'AAAA'})
+        self.env['loyalty.card'].create({
+            'program_id': loyalty_program.id,
+            'partner_id': partner.id,
+            'points': 50,
+        })
+        self.main_pos_config.trusted_config_ids += trusted_pos_config
+        self.start_pos_tour("test_loyalty_is_not_processed_for_draft_order", login="pos_user")
+
+>>>>>>> cc082985ed5477aa66478766e4242c8a682637a3
     def test_race_conditions_update_program(self):
         """This test ensures that the loyalty program update are correctly applied, even if a lot of programs applies on one order."""
         product_test = self.env['product.product'].create({
