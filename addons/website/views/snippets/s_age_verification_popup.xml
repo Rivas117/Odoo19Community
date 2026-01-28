@@ -2,11 +2,11 @@
 <odoo>
 
 <template id="s_age_verification_popup" name="Age Verification Popup">
-    <div class="s_popup s_age_verification_popup o_snippet_invisible" data-vcss="001">
+    <div class="s_popup s_age_verification_popup o_snippet_invisible" data-vcss="001" data-age-verification-pending="true">
         <div class="modal fade s_popup_middle" style="background-color: var(--black-50) !important;"
             tabindex="-1" role="dialog" aria-label="Age Verification Popup"
             data-bs-focus="false" data-bs-backdrop="false" data-bs-keyboard="false"
-            data-min-age="18" data-show-after="0" data-display="afterDelay" data-consents-duration="30" data-blur-background="true">
+            data-min-age="18" data-blur-background="true" data-show-after="0" data-display="afterDelay" data-consents-duration="30">
             <div class="modal-dialog d-flex">
                 <div class="modal-content oe_structure">
                     <section class="s_text_block pt48 pb48 oe_unremovable oe_unmovable" data-snippet="s_text_block" data-name="Text">
