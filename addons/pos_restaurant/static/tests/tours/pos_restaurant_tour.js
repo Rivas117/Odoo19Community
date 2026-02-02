@@ -22,6 +22,7 @@ import {
     negate,
     negateStep,
     assertCurrentOrderDirty,
+    refresh,
 } from "@point_of_sale/../tests/generic_helpers/utils";
 import * as FeedbackScreen from "@point_of_sale/../tests/pos/tours/utils/feedback_screen_util";
 const ProductScreen = { ...ProductScreenPos, ...ProductScreenResto };
@@ -459,7 +460,15 @@ registry.category("web_tour.tours").add("PreparationPrinterContent", {
             ProductScreen.clickDisplayedProduct("Water"),
             ProductScreen.selectPreset("Eat in", "Takeaway"),
             Chrome.presetTimingSlotHourNotExists("09:00"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Chrome.selectPresetTimingSlotHour("12:00"),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Chrome.selectPresetTimingSlotHour("12:00"),
+            Chrome.presetTimingSlotIs("12:00"),
+=======
+            Chrome.selectPresetTimingSlot("12:00"),
+            Chrome.presetTimingSlotIs("12:00"),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             checkPreparationTicketData([{ name: "Water", qty: 1 }], {
                 visibleInDom: ["12:00", "Takeaway"],
                 invisibleInDom: ["colorIndex"],
@@ -641,7 +650,15 @@ registry.category("web_tour.tours").add("test_preset_timing_restaurant", {
             TextInputPopup.inputText("John"),
             Dialog.confirm("apply"),
             Chrome.presetTimingSlotHourNotExists("09:00"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Chrome.selectPresetTimingSlotHour("12:00"),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Chrome.selectPresetTimingSlotHour("12:00"),
+            Chrome.presetTimingSlotIs("12:00"),
+=======
+            Chrome.selectPresetTimingSlot("12:00"),
+            Chrome.presetTimingSlotIs("12:00"),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             Chrome.clickPlanButton(),
             FloorScreen.clickTable("4"),
             ProductScreen.clickDisplayedProduct("Coca-Cola"),
@@ -657,8 +674,14 @@ registry.category("web_tour.tours").add("test_preset_timing_restaurant", {
             ProductScreen.selectPreset("Eat in", "Takeaway"),
             Chrome.selectPresetDateButton("06/16/2025"),
             Chrome.presetTimingSlotHourExists("09:00"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Chrome.selectPresetTimingSlotHour("11:00"),
             Dialog.isNot(),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Chrome.selectPresetTimingSlotHour("11:00"),
+=======
+            Chrome.selectPresetTimingSlot("11:00"),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             Chrome.clickOrders(),
             TicketScreen.nthRowContains(3, "06/16/2025", false),
         ].flat(),
@@ -672,20 +695,61 @@ registry.category("web_tour.tours").add("test_open_register_with_preset_takeaway
             FloorScreen.isShown(),
             FloorScreen.clickTable("5"),
             Chrome.presetTimingSlotHourNotExists("09:00"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Chrome.selectPresetTimingSlotHour("12:20"),
             Chrome.waitRequest(),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Chrome.selectPresetTimingSlotHour("12:20"),
+            Chrome.presetTimingSlotIs("12:20"),
+=======
+            Chrome.selectPresetTimingSlot("12:20"),
+            Chrome.presetTimingSlotIs("12:20"),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             ProductScreen.clickDisplayedProduct("Coca-Cola", true),
             ProductScreen.clickControlButton("Cancel Order"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Dialog.cancel({ title: "Existing orderlines" }),
             Dialog.isNot({ title: "Existing orderlines" }),
             ProductScreen.clickControlButton("Cancel Order"),
             Dialog.confirm("ok"),
             Dialog.isNot({ title: "Existing orderlines" }),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Dialog.cancel(),
+            ProductScreen.clickControlButton("Cancel Order"),
+            Dialog.confirm(),
+=======
+            Dialog.confirm(),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             FloorScreen.isShown(),
             Chrome.clickOrders(),
             {
                 trigger: ".orders:contains(no orders found)",
             },
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("test_cancel_future_order", {
+    steps: () =>
+        [
+            Chrome.freezeDateTime(1739370000000),
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            FloorScreen.clickNewOrder(),
+            ProductScreen.clickDisplayedProduct("Coca-Cola"),
+            ProductScreen.selectPreset("Eat in", "Takeaway"),
+            TextInputPopup.inputText("John"),
+            Dialog.confirm(),
+            Chrome.selectPresetTimingSlot("02/13/2025"),
+            Chrome.selectPresetTimingSlot("15:00"),
+            Chrome.presetTimingSlotIs("15:00"),
+            Chrome.clickPlanButton(),
+            FloorScreen.clickTable("4"),
+            ProductScreen.clickDisplayedProduct("Coca-Cola"),
+            Chrome.clickOrders(),
+            TicketScreen.deleteOrder("001"),
+            Dialog.confirm(),
+            refresh(),
+            negateStep(...TicketScreen.selectOrder("001")),
         ].flat(),
 });
 
@@ -1210,5 +1274,16 @@ registry.category("web_tour.tours").add("test_name_preset_skip_screen", {
             PaymentScreen.clickPaymentMethod("Cash"),
             PaymentScreen.clickValidate(),
             ReceiptScreen.clickNextOrder(),
+        ].flat(),
+});
+
+registry.category("web_tour.tours").add("test_futur_orders_are_not_cancelled", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            Chrome.clickMenuOption("Close Register"),
+            Dialog.confirm("Close Register"),
+            Dialog.confirm("Cancel Orders", ".btn-secondary"),
         ].flat(),
 });

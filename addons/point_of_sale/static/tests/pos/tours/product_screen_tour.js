@@ -1046,7 +1046,15 @@ registry.category("web_tour.tours").add("test_preset_timing_retail", {
             ProductScreen.selectPreset("Dine in", "Delivery"),
             PartnerList.clickPartner("A simple PoS man!"),
             Chrome.presetTimingSlotHourNotExists("09:00"),
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             Chrome.selectPresetTimingSlotHour("15:00"),
+||||||| 84ff8279f8a2d1bf6f16a2bfddbf72d6564e4476
+            Chrome.selectPresetTimingSlotHour("15:00"),
+            Chrome.presetTimingSlotIs("15:00"),
+=======
+            Chrome.selectPresetTimingSlot("15:00"),
+            Chrome.presetTimingSlotIs("15:00"),
+>>>>>>> 110ad2840728c2d9e1acf5ac3219584d9d7e162f
             Chrome.createFloatingOrder(),
             ProductScreen.clickDisplayedProduct("Desk Organizer"),
             Chrome.clickOrders(),
