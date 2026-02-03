@@ -337,3 +337,24 @@ class KsefApiService:
             return response.json()
         except requests.exceptions.RequestException as e:
             raise UserError(self.env._("Failed to redeem token: %s", e.response.text if e.response else e))
+
+    def query_invoice_metadata(self, query_criteria, page_size=100, page_offset=0):
+        """
+        Queries for invoice metadata.
+        :param query_criteria: Dictionary containing the query criteria
+        :param page_size: Number of results per page
+        :param page_offset: Offset for pagination
+        """
+        endpoint = f"{self.api_url}/invoices/query/metadata"
+        params = {'pageSize': page_size, 'pageOffset': page_offset}
+        response = self._make_request('POST', endpoint, json=query_criteria, params=params)
+        return response.json()
+
+    def get_invoice_by_ksef_number(self, ksef_number):
+        """
+        Downloads a specific invoice by KSeF number.
+        :param ksef_number: The unique KSeF reference number of the invoice
+        """
+        endpoint = f"{self.api_url}/invoices/ksef/{ksef_number}"
+        response = self._make_request('GET', endpoint)
+        return response.content
