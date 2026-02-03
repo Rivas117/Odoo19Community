@@ -56,10 +56,27 @@ registry.category("web_tour.tours").add('event_buy_last_ticket', {
         run: "click",
         expectUnloadPage: true,
     },
+<<<<<<< 579059364492340bcd61b51c4b03cfca15da95e9
         ...wsTourUtils.payWithTransfer({
             redirect: true,
             expectUnloadPage: true,
             waitFinalizeYourPayment: true,
         }),
+||||||| 73997d11b1bfad4b5a99df4c40786117fcc14afd
+    ...wsTourUtils.payWithTransfer(true),
+=======
+    ...wsTourUtils.fillAdressForm(
+        {
+            name: "John Doe",
+            phone: "123456789",
+            email: "johndoe@gmail.com",
+            street: "1 rue de la paix",
+            city: "Paris",
+            zip: "75000",
+        },
+        true,
+    ),
+    ...wsTourUtils.payWithTransfer(true),
+>>>>>>> 8d129c08ca5602fb5c1e1f40e0ba9e40f2c529ca
     ],
 });
