@@ -50,6 +50,7 @@
                     <field name="clicks_ratio" string="Clicked (%)" avg="Average"/>
                     <field name="replied_ratio" string="Replied (%)" avg="Average"/>
                     <field name="state" decoration-info="state in ['draft', 'in_queue']" decoration-success="state == 'sending' or state == 'done'" widget="badge"/>
+                    <field name="is_template"/>
                 </list>
             </field>
         </record>
