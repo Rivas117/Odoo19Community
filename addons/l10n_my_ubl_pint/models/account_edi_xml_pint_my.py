@@ -170,7 +170,7 @@ class AccountEdiXmlUBLPINTMY(models.AbstractModel):
             nodes.append({
                 'cbc:CompanyID': {'_text': commercial_partner.vat or 'NA'},
                 'cac:TaxScheme': {
-                    'cbc:ID': {'_text': 'GST'},
+                    'cbc:ID': {'_text': 'TAX'},
                 },
             })
 
