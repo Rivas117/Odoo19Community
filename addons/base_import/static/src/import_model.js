@@ -1,14 +1,15 @@
+import { useState } from "@odoo/owl";
+import { localization } from "@web/core/l10n/localization";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
+import { groupBy, sortBy } from "@web/core/utils/arrays";
 import { checkFileSize, DEFAULT_MAX_FILE_SIZE } from "@web/core/utils/files";
+import { memoize } from "@web/core/utils/functions";
 import { useService } from "@web/core/utils/hooks";
 import { pick } from "@web/core/utils/objects";
-import { groupBy, sortBy } from "@web/core/utils/arrays";
-import { memoize } from "@web/core/utils/functions";
 import { session } from "@web/session";
-import { useState } from "@odoo/owl";
-import { ImportBlockUI } from "./import_block_ui";
 import { BinaryFileManager } from "./binary_file_manager";
+import { ImportBlockUI } from "./import_block_ui";
 
 const mainComponentRegistry = registry.category("main_components");
 
@@ -98,7 +99,6 @@ export class BaseImportModel {
         this.importOptionsValues = {
             ...this.formattingOptionsValues,
             advanced: {
-                reloadParse: true,
                 value: true,
             },
             has_headers: {
@@ -133,15 +133,13 @@ export class BaseImportModel {
                 value: {},
             },
             maxSizePerBatch: {
-                help: _t("Defines how many megabytes can be imported in each batch import"),
+                help: _t("Defines how many megabytes can be imported in each batch"),
                 value: 10,
                 max: Math.round(maxUploadSize / 1024 / 1024),
                 min: 0,
             },
             delayAfterEachBatch: {
-                help: _t(
-                    "After each batch import, this delay is applied to avoid unthrottled calls"
-                ),
+                help: _t("Delay applied after each batch to prevent unthrottled calls"),
                 value: 1,
                 min: 1,
             },
@@ -439,7 +437,6 @@ export class BaseImportModel {
     async _pushLocalImageToRecords(ids, binaryFilenames, isTest) {
         if (typeof binaryFilenames === "object") {
             const parameters = {
-                tracking_disable: this.importOptions.tracking_disable,
                 delayAfterEachBatch: this.binaryFilesParams.delayAfterEachBatch.value,
                 maxBatchSize: this.binaryFilesParams.maxSizePerBatch.value * 1024 * 1024,
             };
@@ -485,7 +482,7 @@ export class BaseImportModel {
                 dryrun,
                 context: {
                     ...this.context,
-                    tracking_disable: this.importOptions.tracking_disable,
+                    tracking_disable: true,
                 },
             });
             return res;
@@ -508,8 +505,6 @@ export class BaseImportModel {
         if (sortedMessages[0]) {
             this._addMessage(sortedMessages[0].type, [sortedMessages[0].message]);
             delete sortedMessages[0];
-        } else {
-            this._addMessage("danger", [_t("The file contains blocking errors (see below)")]);
         }
 
         for (const [columnFieldId, errors] of Object.entries(sortedMessages)) {
@@ -671,6 +666,7 @@ export class BaseImportModel {
         const advanced = this.importOptionsValues.advanced.value;
         const fields = {
             basic: [],
+            required: [],
             suggested: [],
             additional: [],
             relational: [],
@@ -699,6 +695,8 @@ export class BaseImportModel {
             if (!collection) {
                 if (field.name === "id") {
                     collection = fields.basic;
+                } else if (field.required) {
+                    collection = fields.required;
                 } else if (isRegular(field.fields)) {
                     collection = hasType(types, field) ? fields.suggested : fields.additional;
                 } else {
@@ -742,7 +740,17 @@ export class BaseImportModel {
             if (!column.fieldInfo) {
                 continue;
             }
-
+            if (
+                column.fieldInfo.name === "id" &&
+                column.previews.some((p) => Number.isInteger(Number(p)))
+            ) {
+                column.comments.push({
+                    type: "warning",
+                    content: _t(
+                        `Use unique key across objects for External ID's, for example "lead_1" instead of "1"`
+                    ),
+                });
+            }
             // Fields of type "char", "text" or "many2many" can be specified multiple
             // times and they will be concatenated, fields of other types must be unique.
             if (["char", "text", "html", "many2many"].includes(column.fieldInfo.type)) {
@@ -845,7 +853,7 @@ export class BaseImportModel {
             float_thousand_separator: {
                 label: _t("Thousands Separator:"),
                 type: "select",
-                value: ",",
+                value: localization.thousandsSep,
                 options: [
                     { value: ",", label: _t("Comma") },
                     { value: ".", label: _t("Dot") },
@@ -855,7 +863,7 @@ export class BaseImportModel {
             float_decimal_separator: {
                 label: _t("Decimals Separator:"),
                 type: "select",
-                value: ".",
+                value: localization.decimalPoint,
                 options: [
                     { value: ",", label: _t("Comma") },
                     { value: ".", label: _t("Dot") },
