@@ -399,7 +399,7 @@ test("widget many2one_avatar in kanban view", async () => {
     expect.verifySteps(["web_name_search"]);
     // select first input
     await contains(".o-overlay-container .o-autocomplete--dropdown-item").click();
-    expect.verifySteps(["web_save"]);
+    expect.verifySteps(["web_read", "web_save"]);
     expect(
         ".o_kanban_record:nth-child(4) .o_field_many2one_avatar .o_m2o_avatar > img"
     ).toHaveAttribute("data-src", "/web/image/res.users/1/avatar_128");
