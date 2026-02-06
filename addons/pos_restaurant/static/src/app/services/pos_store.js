@@ -150,7 +150,6 @@ patch(PosStore.prototype, {
     handlePreparationOrder(destOrder, prepOrders) {
         for (const prepOrder of prepOrders) {
             prepOrder.pos_order_id = destOrder;
-            prepOrder.prep_order_group_id = destOrder.prep_order_group_id;
         }
     },
     handlePreparationLine(destLine, prepLines) {
