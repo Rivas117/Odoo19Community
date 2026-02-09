@@ -21,7 +21,7 @@ taxes and the Quetzal currency.""",
     'auto_install': ['account'],
     'data':[
         'data/res.city.csv'
-    ]
+    ],
     'demo': [
         'demo/demo_company.xml',
     ],
