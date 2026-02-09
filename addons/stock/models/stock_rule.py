@@ -477,6 +477,7 @@ class StockRule(models.Model):
             procurement.values.setdefault('date_planned', procurement.values.get('date_planned', False) or fields.Datetime.now())
             if self._skip_procurement(procurement):
                 continue
+            procurement.values['route_ids'] = procurement.values.get('route_ids', self.env['stock.route']) | self._default_wh_routes()
             rule = self._get_rule(procurement.product_id, procurement.location_id, procurement.values)
             if not rule:
                 error = _('No rule has been found to replenish "%(product)s" in "%(location)s".\nVerify the routes configuration on the product.',
@@ -744,3 +745,7 @@ class StockRule(models.Model):
         if company_id:
             domain += [('company_id', '=', company_id)]
         return domain
+
+    @api.model
+    def _default_wh_routes(self):
+        return self.env['stock.route']

@@ -399,6 +399,10 @@ class StockRule(models.Model):
     def _get_partner_id(self, values, rule):
         return values.get("supplierinfo_name") or (values.get("force_uom") and values.get("partner_id"))
 
+    def _default_wh_routes(self):
+        buy_route = self.warehouse_id.route_ids.filtered(lambda r: r.rule_ids and r.rule_ids[0].action == 'buy')
+        return buy_route | super()._default_wh_routes()
+
 
 class StockRoute(models.Model):
     _inherit = "stock.route"
