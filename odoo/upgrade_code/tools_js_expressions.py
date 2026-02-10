@@ -343,6 +343,17 @@ def collect_bound_variables(root):
     return bound
 
 
+T_ATTR_RE = re.compile(r"@t-[\w-]+='(.*?)'")
+
+def process_xpath_expr(expr, bound_variables):
+    def repl(match):
+        js_expr = match.group(1)
+        new_expr = compile_expr(js_expr, bound_variables)
+        # preserve quotes
+        return match.group(0).replace(js_expr, new_expr)
+
+    return T_ATTR_RE.sub(repl, expr)
+
 def fix_rendering_context(root: etree._ElementTree):
     bound_variables = collect_bound_variables(root)
 
@@ -373,6 +384,11 @@ def fix_rendering_context(root: etree._ElementTree):
     process_t_att_attributes(root, bound_variables)
 
     process_component_attributes(root, bound_variables)
+
+    for node in root.xpath('//xpath[@expr]'):
+        expr = node.get('expr')
+        if expr:
+            node.set('expr', process_xpath_expr(expr, bound_variables))
 
 
 def update_template(content: str):
@@ -443,6 +459,11 @@ tests = [
         "name": "t-if",
         "content": '<div t-if="a or b gt c">aa</div>',
         "expected": '<div t-if="this.a or this.b gt this.c">aa</div>',
+    },
+    {
+        "name": "simple xpath",
+        "content": """<xpath expr="//t[@t-if='state.printItems.length']/Dropdown"/>""",
+        "expected": """<xpath expr="//t[@t-if='this.state.printItems.length']/Dropdown"/>""",
     },
     {
         "name": "t-slot scope",
