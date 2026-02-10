@@ -244,7 +244,7 @@ def compile_expr(expr, bound_variables):
             and not (prev_tok and prev_tok.type == "OPERATOR" and prev_tok.value == ".")
             and not (
                 prev_tok
-                and prev_tok.type == "LEFT_BRACE"
+                and (prev_tok.type == "LEFT_BRACE" or prev_tok.type == "COMMA")
                 and next_tok
                 and next_tok.type == "COLON"
             )
@@ -418,6 +418,11 @@ tests = [
         "name": "t-att-class object syntax, variation",
         "content": """<div t-att-class="{a: v}"/>""",
         "expected": """<div t-att-class="{a: this.v}"/>""",
+    },
+    {
+        "name": "t-att-class object syntax, variation2",
+        "content": """<div t-att-class="{a: v, b: u}"/>""",
+        "expected": """<div t-att-class="{a: this.v, b: this.u}"/>""",
     },
     {
         "name": "t-on-click",
@@ -982,7 +987,7 @@ tests = [
 ]
 
 WHITELIST = [
-    # "t-att-class object syntax, variation"
+    # "t-att-class object syntax, variation2"
 ]
 
 if __name__ == "__main__":
