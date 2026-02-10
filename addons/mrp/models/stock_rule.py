@@ -245,6 +245,10 @@ class StockRule(models.Model):
         new_move_vals['production_id'] = False
         return new_move_vals
 
+    def _default_wh_routes(self):
+        manu_route = self.warehouse_id.route_ids.filtered(lambda r: r.rule_ids and r.rule_ids[0].action == 'manufacture')
+        return manu_route | super()._default_wh_routes()
+
 
 class StockRoute(models.Model):
     _inherit = "stock.route"
