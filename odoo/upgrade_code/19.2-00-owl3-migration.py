@@ -9,7 +9,7 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 if current_dir not in sys.path:
     sys.path.append(current_dir)
 
-from tools_js_expressions import update_template
+from tools_js_expressions import update_template, aggregate_vars
 
 EXCLUDED_FILES = (
     'addons/spreadsheet/static/src/o_spreadsheet/o_spreadsheet.js',
@@ -273,6 +273,10 @@ def upgrade_this(file_manager, log_info, log_error):
         and f.path.suffix == '.xml'
         and not any(f.path._str.endswith(p) for p in EXCLUDED_FILES)
     ]
+
+    template_vars = {}
+    for fileno, file in enumerate(files, start=1):
+        aggregate_vars(file.content, template_vars)
 
     for fileno, file in enumerate(files, start=1):
         print(file.path)
