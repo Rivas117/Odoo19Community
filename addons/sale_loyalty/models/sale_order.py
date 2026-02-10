@@ -243,77 +243,56 @@ class SaleOrder(models.Model):
 
     def _cancel_loyalty_history_for_coupon(self, coupon_history_lines):
         """
-        Rollback loyalty history for a single coupon when orders are cancelled.
+        Handle cancellation of loyalty history lines(card wise)
 
-        1. Group all point tracks by issuer and redeemer relationships
-        2. Refund points back to issuers whose points were used by cancelled lines
-        3. Reallocate redeemers who were using points from cancelled issuer lines
-        4. Clean up tracks and history records
+        1. Search all point tracks where coupon lines are either issuer or redeemer
+        2. Handle two cases per track:
+            - Line was redeemer: refund points to original issuer
+            - Line was issuer: reallocate points from another eligible source
+        3. Delete tracks and history records
+        4. compensate debts and update active status
 
-        :param coupon_history_lines: Cancelled history lines for this coupon
+        :param coupon_history_lines: Cancelled loyalty history lines
         """
         today = fields.Date.today()
-        point_tracks = self.env['loyalty.point.track'].sudo()
+        coupon_history_lines_ids = coupon_history_lines.ids
 
-        # Find all tracks involving the cancelled history lines in a single search.
-        all_tracks = point_tracks.search([
+        all_tracks = self.env['loyalty.point.track'].sudo().search([
             '|',
-            ('issuer_line_id', 'in', coupon_history_lines.ids),
-            ('redeemer_line_id', 'in', coupon_history_lines.ids),
+            ('issuer_line_id', 'in', coupon_history_lines_ids),
+            ('redeemer_line_id', 'in', coupon_history_lines_ids),
         ])
-
-        consumption_tracks = {}  # Tracks from which this line consumed points
-        issuance_tracks = {}  # Tracks to which this line issued points
-
-        for track in all_tracks:
-            if track.redeemer_line_id:
-                consumption_tracks.setdefault(track.redeemer_line_id.id, []).append(track)
-            if track.issuer_line_id:
-                issuance_tracks.setdefault(track.issuer_line_id.id, []).append(track)
 
         issuers_to_compensate = self.env['loyalty.history'].sudo()
         reallocation_values = []
 
-        for history_line in coupon_history_lines:
-            # Refund points back to issuers if this line redeemed points
-            if history_line.used > 0:
-                for track in consumption_tracks.get(history_line.id, []):
-                    issuer = track.issuer_line_id
-                    if (
-                        track.points > 0
-                        and issuer not in coupon_history_lines
-                        and (not issuer.expiration_date or issuer.expiration_date >= today)
-                    ):
-                        issuer.available_issued_points += track.points
-                        issuers_to_compensate |= issuer
+        for track in all_tracks:
+            # Redeemed points, hence refund those points to original issuer
+            if track.redeemer_line_id.id in coupon_history_lines_ids:
+                issuer = track.issuer_line_id
+                if (
+                    issuer and issuer.id not in coupon_history_lines_ids
+                    and (not issuer.expiration_date or issuer.expiration_date >= today)
+                ):
+                    issuer.available_issued_points += track.points
+                    issuers_to_compensate |= issuer
 
-            # Shift dependent redeemers to other valid issuers when this line can't fully cover them
-            if history_line.available_issued_points < history_line.issued:
-                affected_redeemers = defaultdict(float)
-
-                # Collect points used by each redeemer from this issuer
-                for track in issuance_tracks.get(history_line.id, []):
-                    redeemer = track.redeemer_line_id
-                    if redeemer not in coupon_history_lines:
-                        affected_redeemers[redeemer] += track.points
-
-                for redeemer, points_to_redeem in affected_redeemers.items():
-                    if points_to_redeem > 0:
-                        reallocation_values.append({
-                            'card_id': history_line.card_id.id,
-                            'points_to_redeem': points_to_redeem,
-                            'redeemer_history_line_id': redeemer.id,
-                            'exclude_issuer_ids': coupon_history_lines.ids,
-                        })
-
-        # Re-redeem points from other valid issuers if needed
-        if reallocation_values:
-            self.env['loyalty.history'].redeem_loyalty_points(reallocation_values)
+            # Issued points, hence try to reallocate from eligible issuers
+            elif track.issuer_line_id.id in coupon_history_lines_ids:
+                reallocation_values.append({
+                    'card_id': track.issuer_line_id.card_id.id,
+                    'points_to_redeem': track.points,
+                    'redeemer_history_line_id': track.redeemer_line_id.id,
+                })
 
         all_tracks.unlink()
         coupon_history_lines.sudo().unlink()
 
-        # Settle debts(if any) and update issuer state after compensation
+        # Re-redeem points for the tracks that lost their issuer
+        if reallocation_values:
+            self.env['loyalty.history'].redeem_loyalty_points(reallocation_values)
+
+        # Handle any remaining debts and update active status
         for issuer in issuers_to_compensate.exists():
             issuer.compensate_existing_debts()
             issuer.active = (issuer.available_issued_points > 0)
