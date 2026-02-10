@@ -365,14 +365,13 @@ def collect_bound_variables(root):
 
 
 T_ATTR_RE = re.compile(r"@t-([\w-]+)='(.*?)'")
-SKIP_XPATH_ATTRS = {"name", "ref"}  # attributes to skip
+SKIP_XPATH_ATTRS = {"name", "ref", "set-slot"}  # attributes to skip
 
 
 def process_xpath_expr(expr, bound_variables):
     def repl(match):
         attr_name = match.group(1)
         js_expr = match.group(2)
-
         if attr_name in SKIP_XPATH_ATTRS:
             # return original string unchanged
             return match.group(0)
@@ -540,9 +539,14 @@ tests = [
         "expected": """<xpath expr="//t[@t-if='this.state.printItems.length']/Dropdown"/>""",
     },
     {
-        "name": "simple xpath",
+        "name": "simple xpath 2",
         "content": """<xpath expr="./div[@t-ref='root']" />""",
         "expected": """<xpath expr="./div[@t-ref='root']" />""",
+    },
+    {
+        "name": "simple xpath 3",
+        "content": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
+        "expected": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
     },
     {
         "name": "t-slot scope",
