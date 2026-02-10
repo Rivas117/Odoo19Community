@@ -403,6 +403,7 @@ def fix_rendering_context(root: etree._ElementTree):
         "t-foreach",
         "t-component",
         "t-props",
+        "t-tag",
     ):
         for node in root.xpath(f"//*[@{attr}]"):
             node.set(attr, compile_expr(node.get(attr), bound_variables))
@@ -447,6 +448,11 @@ tests = [
         "name": "simple t-esc",
         "content": '<div><t t-esc="coucou"/></div>',
         "expected": '<div><t t-esc="this.coucou"/></div>',
+    },
+    {
+        "name": "t-tag",
+        "content": '<t t-tag="v"/>',
+        "expected": '<t t-tag="this.v"/>',
     },
     {
         "name": "comments",
