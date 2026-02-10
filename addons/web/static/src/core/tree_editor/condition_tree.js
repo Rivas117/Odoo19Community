@@ -1,3 +1,4 @@
+import { deepEqual } from "@web/core/utils/objects";
 import { Domain } from "@web/core/domain";
 import { formatAST, parseExpr } from "@web/core/py_js/py";
 import { toPyValue } from "@web/core/py_js/py_utils";
@@ -345,4 +346,49 @@ export function rewriteNConsecutiveChildren(transformation, N = 2) {
         }
         return { ...c, children };
     };
+}
+
+export class expressionContainsString {
+    static isPathSupported(path, getFieldDef) {
+        return !path.includes(".") && ["char", "html", "text"].includes(getFieldDef?.(path)?.type);
+    }
+
+    static toString(path, value, negate = false) {
+        // Assume value of field cannot be True
+        const operator = negate ? "not in" : "in";
+        value = `${formatAST({ type: 1, value })}.lower()`;
+        const exprForField = `(${path} or "").lower()`;
+        return `${value} ${operator} ${exprForField}`;
+    }
+
+    static unpackAst(ast) {
+        // Must be an ASTBinaryOperator
+        if (!(ast.type === 7 && ["in", "not in"].includes(ast.op))) {
+            return null;
+        }
+        // Necessarily like:
+        // `'somestring'.lower() in (var or '').lower()`
+        const leftString = ast.left.fn?.obj;
+        if (leftString?.type !== 1) {
+            return null;
+        }
+        const rightExpr = ast.right.fn?.obj?.left;
+        if (rightExpr?.type !== 5) {
+            return null;
+        }
+
+        const path = rightExpr.value;
+        const dummy = parseExpr(
+            expressionContainsString.toString(path, leftString.value, ast.op === "not in")
+        );
+        const areEqual = deepEqual(ast, dummy);
+        if (areEqual) {
+            return {
+                path,
+                operator: "ilike",
+                negate: ast.op === "not in",
+                value: leftString.value,
+            };
+        }
+    }
 }
