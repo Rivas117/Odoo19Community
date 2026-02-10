@@ -305,11 +305,15 @@ def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
 
 
 def is_component(node):
+    # print(node)
     return (node.tag and node.tag[0].isupper()) or node.get("t-component") is not None
 
 
 def process_component_attributes(root, bound_variables):
-    for node in root.iter():
+    for node in iter_elements(root):
+        if not isinstance(node.tag, str):
+                continue  # skip comments, processing instructions, etc.
+        
         if not is_component(node):
             continue
 
@@ -322,7 +326,7 @@ def process_component_attributes(root, bound_variables):
 
 
 def process_t_att_attributes(root, bound_variables):
-    for node in root.iter():
+    for node in iter_elements(root):
         for attr, value in node.attrib.items():
             if attr.startswith("t-att-") and not attr.startswith("t-attf-"):
                 node.set(attr, compile_expr(value, bound_variables))
@@ -341,7 +345,7 @@ def expand_t_as(name):
 def collect_bound_variables(root):
     bound = set()
 
-    for el in root.iter():
+    for el in iter_elements(root):
         # t-set defines exactly one variable
         t_set = el.get("t-set")
         if t_set:
@@ -372,6 +376,12 @@ def process_xpath_expr(expr, bound_variables):
 
     return T_ATTR_RE.sub(repl, expr)
 
+def iter_elements(root):
+    """Yield only real element nodes (skip comments, PIs, etc.)"""
+    for node in root.iter():
+        # node.tag is a string for real elements
+        if isinstance(node.tag, str):
+            yield node
 
 def fix_rendering_context(root: etree._ElementTree):
     bound_variables = collect_bound_variables(root)
@@ -390,12 +400,12 @@ def fix_rendering_context(root: etree._ElementTree):
         for node in root.xpath(f"//*[@{attr}]"):
             node.set(attr, compile_expr(node.get(attr), bound_variables))
 
-    for node in root.iter():
+    for node in iter_elements(root):
         for attr, value in node.attrib.items():
             if attr.startswith("t-on-") and value:
                 node.set(attr, compile_expr(value, bound_variables))
 
-    for node in root.iter():
+    for node in iter_elements(root):
         for attr in node.attrib:
             if attr.startswith("t-attf-"):
                 process_dynamic_string(node, bound_variables, attr)
@@ -423,6 +433,11 @@ tests = [
         "name": "simple t-esc",
         "content": '<div><t t-esc="coucou"/></div>',
         "expected": '<div><t t-esc="this.coucou"/></div>',
+    },
+    {
+        "name": "comments",
+        "content": '<div><!-- dfsf --></div>',
+        "expected": '<div><!-- dfsf --></div>',
     },
     {
         "name": "simple t-out",
@@ -1049,6 +1064,7 @@ tests = [
 
 WHITELIST = [
     # "t-att-class object syntax, variation2"
+    # "comments"
 ]
 
 if __name__ == "__main__":
