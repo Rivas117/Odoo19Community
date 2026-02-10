@@ -416,6 +416,8 @@ def fix_rendering_context(root: etree._ElementTree):
         for attr in node.attrib:
             if attr.startswith("t-attf-"):
                 process_dynamic_string(node, bound_variables, attr)
+            if attr == "t-call":
+                process_dynamic_string(node, bound_variables, attr)
 
     process_t_att_attributes(root, bound_variables)
 
@@ -436,6 +438,11 @@ def update_template(content: str):
 # TESTS
 # ------------------------------------------------------------------------------
 tests = [
+    {
+        "name": "dynamic t-call",
+        "content": """<t t-call="{{ getAuthMethodFormTemplate(state.authMethod) }}"/>""",
+        "expected": """<t t-call="{{ this.getAuthMethodFormTemplate(this.state.authMethod) }}"/>""",
+    },
     {
         "name": "simple t-esc",
         "content": '<div><t t-esc="coucou"/></div>',
