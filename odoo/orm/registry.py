@@ -228,6 +228,7 @@ class Registry(Mapping[str, type["BaseModel"]]):
             raise
 
         del registry.loaded_xmlids
+        del registry._force_upgrade_scripts
         del registry._reinit_modules
         del registry._models_to_check
 
