@@ -2,6 +2,8 @@
 <templates xml:space="preserve">
 
     <t t-name="web.StatusBarField.Dropdown">
+        <!-- Because of t-set + t-call below -->
+        <t t-set="items" t-value="items or this.items"/>
         <t t-foreach="items" t-as="item" t-key="item.value">
             <DropdownItem
                 class="this.getDropdownItemClassNames(item)"
@@ -68,8 +70,8 @@
                 <t t-set="allItems" t-value="this.getAllItems()" />
                 <t t-set="selectedIndex" t-value="allItems.findIndex((item) => item.isSelected)" />
                 <button
-                    t-ref="dropdown" 
-                    type="button" 
+                    t-ref="dropdown"
+                    type="button"
                     class="btn btn-secondary dropdown-toggle"
                     t-att-class="{'o_arrow_button': this.env.isSmall, 'o_last': selectedIndex === 0 , 'o_first': selectedIndex === allItems.length - 1}"
                     t-att-disabled="this.props.isDisabled"
