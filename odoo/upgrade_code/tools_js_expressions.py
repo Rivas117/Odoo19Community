@@ -416,6 +416,16 @@ tests = [
         "expected": '<div t-key="this.expr">aa</div>',
     },
     {"name": "component", "content": '<A b="c"/>', "expected": '<A b="this.c"/>'},
+    {"name": "component, variation", "content": '<A b="(s) ? 1 : 2"/>', "expected": '<A b="(this.s) ? 1 : 2"/>'},
+    {
+        "name": "component, another variation", 
+        "content": """
+<MessageInReply t-if="this.message.parent_id" class="'mx-2 p-1 pb-0 ' + (this.showTextVisually ? 'mt-1' : 'my-1')" message="this.message" onClick="this.props.onParentMessageClick"/>
+""", 
+        "expected": """
+<MessageInReply t-if="this.message.parent_id" class="'mx-2 p-1 pb-0 ' + (this.showTextVisually ? 'mt-1' : 'my-1')" message="this.message" onClick="this.props.onParentMessageClick"/>
+""",
+    },
     {
         "name": "t-on-keydown",
         "content": '<div t-on-keydown="onKeydown"/>',
@@ -848,12 +858,12 @@ tests = [
 #                                                 'o-green': this.message.bubbleColor === 'green',
 #                                                 'o-orange': this.message.bubbleColor === 'orange',
 #                                             }"/>
-#                                             <MessageInReply t-if="this.message.parent_id" class="'mx-2 p-1 pb-0 ' + (this.showTextVisually ? 'mt-1' : 'my-1')" message="this.message" onClick="this.props.onParentMessageClick"/>
+#                                             <MessageInReply t-if="this.message.parent_id" class="'mx-2 p-1 pb-0 ' + (showTextVisually ? 'mt-1' : 'my-1')" message="this.message" onClick="this.props.onParentMessageClick"/>
 #                                             <div class="position-relative text-break o-mail-Message-body" t-att-class="{
 #                                                         'p-1': this.message.isNote,
 #                                                         'fs-1': !this.isEditing and !this.env.inChatter and this.message.onlyEmojis,
 #                                                         'mb-0': !this.message.isNote,
-#                                                         'py-2': !this.message.isNote and !this.isEditing and this.showTextVisually,
+#                                                         'py-2': !this.message.isNote and !this.isEditing and showTextVisually,
 #                                                         'pt-2 pb-1': !this.message.isNote and this.isEditing,
 #                                                         'o-note': this.message.isNote,
 #                                                         'o-rounded-bubble': this.props.squashed,
@@ -903,7 +913,7 @@ tests = [
 #     </ActionSwiper>
 # </t>
 # """
-#     }
+# }
 ]
 
 success = 0
