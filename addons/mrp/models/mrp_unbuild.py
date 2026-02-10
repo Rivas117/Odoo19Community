@@ -178,6 +178,10 @@ class MrpUnbuild(models.Model):
         if self.mo_id and self.mo_id.state != 'done':
             raise UserError(_('You cannot unbuild a undone manufacturing order.'))
 
+        unbuild_qty = self.product_uom_id._compute_quantity(self.product_qty, self.product_id.uom_id)
+        if unbuild_qty > self.mo_id.qty_produced:
+            raise UserError(_('You cannot unbuild more than what was initially produced.'))
+
         consume_moves = self._generate_consume_moves()
         consume_moves._action_confirm()
         produce_moves = self._generate_produce_moves()
