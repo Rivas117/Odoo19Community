@@ -4110,6 +4110,24 @@ test("search typeahead", async () => {
     ]);
 });
 
+test.tags("desktop");
+test("skip name search optimization", async () => {
+    onRpc("web_name_search", () => expect.step("web_name_search"));
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        arch: `<form><field name="trululu" options="{ 'skip_name_search_optimization': True }"/></form>`,
+    });
+    await contains(".o_field_widget[name=trululu] input").edit("wxy", { confirm: false });
+    await runAllTimers();
+    expect.verifySteps(["web_name_search"]);
+    expect(`.o-autocomplete.dropdown li:not(.o_m2o_dropdown_option) a`).toHaveCount(0);
+    await contains(".o_field_widget[name=trululu] input").edit("wxyz", { confirm: false });
+    expect(`.o-autocomplete.dropdown li:not(.o_m2o_dropdown_option) a`).toHaveCount(0);
+    await runAllTimers();
+    expect.verifySteps(["web_name_search"]);
+});
+
 test("highlight search in many2one", async () => {
     await mountView({
         type: "form",
