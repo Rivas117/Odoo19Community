@@ -798,34 +798,34 @@ tests = [
                             <t t-if="this.message.isPending" t-call="mail.Message.pendingStatus"/>
                             <t t-else="" t-out="this.message.dateSimpleWithDay"/>
                         </small>
-                        <small t-if="isPersistentMessageFromAnotherThread" t-on-click.prevent="openRecord" class="ms-1 text-500">
-                            <t t-if="message.channel_id">
-                                (from <a t-att-href="message.resUrl"><t t-esc="message.thread.prefix"/><t t-esc="message.channel_id.displayName or message.default_subject"/></a>)
+                        <small t-if="this.isPersistentMessageFromAnotherThread" t-on-click.prevent="this.openRecord" class="ms-1 text-500">
+                            <t t-if="this.message.channel_id">
+                                (from <a t-att-href="this.message.resUrl"><t t-esc="this.message.thread.prefix"/><t t-esc="this.message.channel_id.displayName or message.default_subject"/></a>)
                             </t>
                             <t t-else="">
-                                on <a t-if="message.thread.displayName" t-att-href="message.resUrl" t-esc="message.thread.displayName"/><em class="pe-1 text-decoration-line-through" t-else="">Deleted document</em>
+                                on <a t-if="this.message.thread.displayName" t-att-href="this.message.resUrl" t-esc="this.message.thread.displayName"/><em class="pe-1 text-decoration-line-through" t-else="">Deleted document</em>
                             </t>
                         </small>
-                        <div t-if="props.message.scheduledDatetime" t-att-class="{ 'ms-2': (env.inChatWindow and isAlignedRight) or (isPersistentMessageFromAnotherThread) }" t-att-title="props.message.scheduledDateSimple">
+                        <div t-if="this.props.message.scheduledDatetime" t-att-class="{ 'ms-2': (this.env.inChatWindow and this.isAlignedRight) or (this.isPersistentMessageFromAnotherThread) }" t-att-title="this.props.message.scheduledDateSimple">
                             <span class="text-600 cursor-pointer">
                                 <i class="fa fa-calendar-o"/>
                             </span>
                         </div>
-                        <t t-if="isAlignedRight" t-call="mail.Message.notification"/>
-                        <t t-if="!isAlignedRight and !message.bubbleColor and !(props.asCard and isMobileOS)" t-call="mail.Message.actions"/>
+                        <t t-if="this.isAlignedRight" t-call="mail.Message.notification"/>
+                        <t t-if="!this.isAlignedRight and !this.message.bubbleColor and !(this.props.asCard and this.isMobileOS)" t-call="mail.Message.actions"/>
                     </div>
-                    <div class="o-mail-Message-contentContainer position-relative d-flex" t-att-class="{ 'flex-row-reverse': isAlignedRight }">
-                        <div class="o-mail-Message-content o-min-width-0" t-att-class="{ 'w-100': isEditing, 'opacity-50': message.isPending, 'pt-1': message.isNote, 'o-mail-Message-pollContent flex-grow-1': message.poll }">
-                            <div class="o-mail-Message-textContent position-relative d-flex" t-att-class="{ 'w-100': isEditing }">
-                                <t t-set="showTextVisually" t-value="!message.linkPreviewSquash and (message.hasTextContent or message.subtype_id?.description or message.isEmpty)"/>
-                                <t t-if="message.message_type === 'notification' and message.richBody" t-call="mail.Message.bodyAsNotification" name="bodyAsNotification"/>
-                                <t t-if="message.isEmpty or (message.message_type !== 'notification' and !message.is_transient and (message.hasTextContent or message.subtype_id?.description or isEditing or message.parent_id))">
-                                    <MessageLinkPreviewList t-if="!isEditing and message.linkPreviewSquash and !message.parent_id" messageLinkPreviews="message.message_link_preview_ids"/>
+                    <div class="o-mail-Message-contentContainer position-relative d-flex" t-att-class="{ 'flex-row-reverse': this.isAlignedRight }">
+                        <div class="o-mail-Message-content o-min-width-0" t-att-class="{ 'w-100': this.isEditing, 'opacity-50': this.message.isPending, 'pt-1': this.message.isNote, 'o-mail-Message-pollContent flex-grow-1': this.message.poll }">
+                            <div class="o-mail-Message-textContent position-relative d-flex" t-att-class="{ 'w-100': this.isEditing }">
+                                <t t-set="showTextVisually" t-value="!this.message.linkPreviewSquash and (this.message.hasTextContent or this.message.subtype_id?.description or this.message.isEmpty)"/>
+                                <t t-if="this.message.message_type === 'notification' and this.message.richBody" t-call="mail.Message.bodyAsNotification" name="bodyAsNotification"/>
+                                <t t-if="this.message.isEmpty or (this.message.message_type !== 'notification' and !this.message.is_transient and (this.message.hasTextContent or this.message.subtype_id?.description or this.isEditing or message.parent_id))">
+                                    <MessageLinkPreviewList t-if="!this.isEditing and this.message.linkPreviewSquash and !this.message.parent_id" messageLinkPreviews="this.message.message_link_preview_ids"/>
                                     <t t-else="">
-                                        <div t-if="message.bubbleColor and !props.squashed" class="o-mail-Message-bubbleTail position-absolute d-flex" t-att-style="isAlignedRight ? 'right: -4px; transform: rotateY(180deg);' : 'left: -4px;'" t-att-class="{
-                                            'o-blue': message.bubbleColor === 'blue',
-                                            'o-green': message.bubbleColor === 'green',
-                                            'o-orange': message.bubbleColor === 'orange',
+                                        <div t-if="this.message.bubbleColor and !props.squashed" class="o-mail-Message-bubbleTail position-absolute d-flex" t-att-style="this.isAlignedRight ? 'right: -4px; transform: rotateY(180deg);' : 'left: -4px;'" t-att-class="{
+                                            'o-blue': this.message.bubbleColor === 'blue',
+                                            'o-green': this.message.bubbleColor === 'green',
+                                            'o-orange': this.message.bubbleColor === 'orange',
                                         }">
                                             <svg viewBox="0 0 6 12" height="12" width="6" x="0px" y="0px">
                                                 <path class="o-mail-Message-bubbleTailBorder" fill="currentColor" d="M 0, 0 L 5, 9 V 0 z"/>
@@ -833,69 +833,69 @@ tests = [
                                             </svg>
                                         </div>
                                         <div class="position-relative overflow-x-auto overflow-y-hidden d-inline-block o-discuss-text-body" t-att-class="{
-                                            'w-100': isEditing,
-                                            'o-rounded-bubble': message.bubbleColor and props.squashed,
-                                            'o-rounded-bottom-bubble': message.bubbleColor and !props.squashed,
-                                            'o-rounded-start-bubble': message.bubbleColor and !props.squashed and isAlignedRight,
-                                            'o-rounded-end-bubble': message.bubbleColor and !props.squashed and !isAlignedRight,
+                                            'w-100': this.isEditing,
+                                            'o-rounded-bubble': this.message.bubbleColor and this.props.squashed,
+                                            'o-rounded-bottom-bubble': this.message.bubbleColor and !this.props.squashed,
+                                            'o-rounded-start-bubble': this.message.bubbleColor and !this.props.squashed and this.isAlignedRight,
+                                            'o-rounded-end-bubble': this.message.bubbleColor and !this.props.squashed and !this.isAlignedRight,
                                         }">
-                                            <div t-if="message.bubbleColor" class="o-mail-Message-bubble position-absolute top-0 start-0 w-100 h-100 border" t-att-class="{
-                                                'o-rounded-bubble': props.squashed,
-                                                'o-rounded-bottom-bubble': !props.squashed,
-                                                'o-rounded-start-bubble': !props.squashed and isAlignedRight,
-                                                'o-rounded-end-bubble': !props.squashed and !isAlignedRight,
-                                                'o-blue': message.bubbleColor === 'blue',
-                                                'o-green': message.bubbleColor === 'green',
-                                                'o-orange': message.bubbleColor === 'orange',
+                                            <div t-if="this.message.bubbleColor" class="o-mail-Message-bubble position-absolute top-0 start-0 w-100 h-100 border" t-att-class="{
+                                                'o-rounded-bubble': this.props.squashed,
+                                                'o-rounded-bottom-bubble': !this.props.squashed,
+                                                'o-rounded-start-bubble': !this.props.squashed and this.isAlignedRight,
+                                                'o-rounded-end-bubble': !this.props.squashed and !this.isAlignedRight,
+                                                'o-blue': this.message.bubbleColor === 'blue',
+                                                'o-green': this.message.bubbleColor === 'green',
+                                                'o-orange': this.message.bubbleColor === 'orange',
                                             }"/>
-                                            <MessageInReply t-if="message.parent_id" class="'mx-2 p-1 pb-0 ' + (showTextVisually ? 'mt-1' : 'my-1')" message="message" onClick="props.onParentMessageClick"/>
+                                            <MessageInReply t-if="this.message.parent_id" class="'mx-2 p-1 pb-0 ' + (this.showTextVisually ? 'mt-1' : 'my-1')" message="this.message" onClick="this.props.onParentMessageClick"/>
                                             <div class="position-relative text-break o-mail-Message-body" t-att-class="{
-                                                        'p-1': message.isNote,
-                                                        'fs-1': !isEditing and !env.inChatter and message.onlyEmojis,
-                                                        'mb-0': !message.isNote,
-                                                        'py-2': !message.isNote and !isEditing and showTextVisually,
-                                                        'pt-2 pb-1': !message.isNote and isEditing,
-                                                        'o-note': message.isNote,
-                                                        'o-rounded-bubble': props.squashed,
-                                                        'align-self-start o-rounded-end-bubble o-rounded-bottom-bubble': !isEditing and !message.isNote and !props.squashed,
-                                                        'flex-grow-1': isEditing,
+                                                        'p-1': this.message.isNote,
+                                                        'fs-1': !this.isEditing and !this.env.inChatter and this.message.onlyEmojis,
+                                                        'mb-0': !this.message.isNote,
+                                                        'py-2': !this.message.isNote and !this.isEditing and this.showTextVisually,
+                                                        'pt-2 pb-1': !this.message.isNote and this.isEditing,
+                                                        'o-note': this.message.isNote,
+                                                        'o-rounded-bubble': this.props.squashed,
+                                                        'align-self-start o-rounded-end-bubble o-rounded-bottom-bubble': !this.isEditing and !this.message.isNote and !this.props.squashed,
+                                                        'flex-grow-1': this.isEditing,
                                                         }" t-ref="body">
-                                                <i t-if="message.isEmpty" class="text-muted opacity-75" t-out="message.inlineBody"/>
-                                                <Composer t-elif="isEditing" autofocus="true" composer="message.composer" onDiscardCallback.bind="exitEditMode" onPostCallback.bind="exitEditMode" mode="'compact'" sidebar="false"/>
+                                                <i t-if="this.message.isEmpty" class="text-muted opacity-75" t-out="this.message.inlineBody"/>
+                                                <Composer t-elif="this.isEditing" autofocus="true" composer="this.message.composer" onDiscardCallback.bind="this.exitEditMode" onPostCallback.bind="this.exitEditMode" mode="'compact'" sidebar="false"/>
                                                 <t t-else="">
-                                                    <em t-if="message.subject and !message.isSubjectSimilarToThreadName and !message.isSubjectDefault" class="d-block text-muted smaller">Subject: <t t-out="props.messageSearch?.highlight(message.subject) ?? message.subject"/></em>
-                                                    <div class="overflow-x-auto" t-if="message.message_type and message.message_type.includes('email')" t-ref="shadowBody"/>
-                                                    <t t-elif="message.showTranslation" t-out="message.richTranslationValue"/>
-                                                    <div class="o-mail-Message-richBody overflow-x-auto" t-elif="message.hasTextContent and message.richBody and !message.linkPreviewSquash" t-out="props.messageSearch?.highlight(message.richBody) ?? message.richBody"/>
-                                                    <p class="fst-italic text-muted small" t-if="message.showTranslation">
-                                                        <t t-if="message.translationSource" t-esc="translatedFromText"/>
+                                                    <em t-if="this.message.subject and !this.message.isSubjectSimilarToThreadName and !this.message.isSubjectDefault" class="d-block text-muted smaller">Subject: <t t-out="this.props.messageSearch?.highlight(this.message.subject) ?? this.message.subject"/></em>
+                                                    <div class="overflow-x-auto" t-if="this.message.message_type and this.message.message_type.includes('email')" t-ref="shadowBody"/>
+                                                    <t t-elif="this.message.showTranslation" t-out="this.message.richTranslationValue"/>
+                                                    <div class="o-mail-Message-richBody overflow-x-auto" t-elif="this.message.hasTextContent and this.message.richBody and !this.message.linkPreviewSquash" t-out="this.props.messageSearch?.highlight(this.message.richBody) ?? this.message.richBody"/>
+                                                    <p class="fst-italic text-muted small" t-if="this.message.showTranslation">
+                                                        <t t-if="this.message.translationSource" t-esc="this.translatedFromText"/>
                                                     </p>
-                                                    <p class="fst-italic text-muted small" t-if="message.translationErrors">
+                                                    <p class="fst-italic text-muted small" t-if="this.message.translationErrors">
                                                         <i class="text-danger fa fa-warning" role="img" aria-label="Translation Failure"/>
-                                                        <t t-if="message.translationErrors" t-esc="translationFailureText"/>
+                                                        <t t-if="this.message.translationErrors" t-esc="this.translationFailureText"/>
                                                     </p>
-                                                    <t t-if="showSubtypeDescription" t-out="props.messageSearch?.highlight(message.subtype_id?.description) ?? message.subtype_id?.description"/>
+                                                    <t t-if="this.showSubtypeDescription" t-out="this.props.messageSearch?.highlight(this.message.subtype_id?.description) ?? this.message.subtype_id?.description"/>
                                                 </t>
                                             </div>
                                         </div>
                                     </t>
                                 </t>
-                                <t t-if="message.bubbleColor and message.hasTextContent and !env.inChatWindow and !(props.asCard and isMobileOS)" t-call="mail.Message.actions"/>
-                                <PollResult t-if="message.ended_poll_ids.length" poll="message.poll"/>
-                                <Poll t-elif="message.poll" poll="message.poll"/>
+                                <t t-if="this.message.bubbleColor and this.message.hasTextContent and !env.inChatWindow and !(this.props.asCard and isMobileOS)" t-call="mail.Message.actions"/>
+                                <PollResult t-if="this.message.ended_poll_ids.length" poll="this.message.poll"/>
+                                <Poll t-elif="this.message.poll" poll="this.message.poll"/>
                             </div>
                             <div class="position-relative">
                                 <AttachmentList
-                                    t-if="message.attachment_ids.length > 0"
-                                    attachments="message.attachment_ids.map((a) => a)"
-                                    unlinkAttachment.bind="onClickAttachmentUnlink"
-                                    messageSearch="props.messageSearch"/>
+                                    t-if="this.message.attachment_ids.length > 0"
+                                    attachments="this.message.attachment_ids.map((a) => a)"
+                                    unlinkAttachment.bind="this.onClickAttachmentUnlink"
+                                    messageSearch="this.props.messageSearch"/>
                             </div>
-                            <MessageLinkPreviewList t-if="(message.message_link_preview_ids.length > 0 and store.hasLinkPreviewFeature and !message.linkPreviewSquash) or (!isEditing and message.linkPreviewSquash and message.parent_id)" messageLinkPreviews="message.message_link_preview_ids"/>
+                            <MessageLinkPreviewList t-if="(this.message.message_link_preview_ids.length > 0 and store.hasLinkPreviewFeature and !this.message.linkPreviewSquash) or (!isEditing and this.message.linkPreviewSquash and this.message.parent_id)" messageLinkPreviews="this.message.message_link_preview_ids"/>
                         </div>
-                        <t t-if="message.bubbleColor and (!message.hasTextContent or env.inChatWindow) and !(props.asCard and isMobileOS)" t-call="mail.Message.actions"/>
+                        <t t-if="this.message.bubbleColor and (!this.message.hasTextContent or this.env.inChatWindow) and !(this.props.asCard and this.isMobileOS)" t-call="mail.Message.actions"/>
                     </div>
-                    <MessageReactions message="message" openReactionMenu="openReactionMenu" t-if="message.reactions.length"/>
+                    <MessageReactions message="this.message" openReactionMenu="this.openReactionMenu" t-if="this.message.reactions.length"/>
                     <t name="after-reactions"/>
                 </div>
             </div>
