@@ -770,7 +770,7 @@ tests = [
         >
             <MessageContextMenu anchorRef="this.rightClickAnchor" dropdownState="this.rightClickDropdownState" message="this.message" thread="this.props.thread"/>
             <div class="o-mail-Message-jumpTarget position-absolute top-0 pe-none"/>
-            <div t-if="this.props.asCard and isMobileOS" class="position-absolute end-0 z-1 m-n2"><t t-call="mail.Message.actions"/></div>
+            <div t-if="this.props.asCard and this.isMobileOS" class="position-absolute end-0 z-1 m-n2"><t t-call="mail.Message.actions"/></div>
             <div class="o-mail-Message-core position-relative d-flex flex-shrink-0 bg-inherit">
                 <div class="o-mail-Message-sidebar d-flex flex-shrink-0 align-items-center flex-column bg-inherit" t-att-class="{ 'align-items-start': !this.isAlignedRight, 'o-inChatWindow': this.env.inChatWindow }">
                     <t t-if="!this.props.squashed">
@@ -800,7 +800,7 @@ tests = [
                         </small>
                         <small t-if="this.isPersistentMessageFromAnotherThread" t-on-click.prevent="this.openRecord" class="ms-1 text-500">
                             <t t-if="this.message.channel_id">
-                                (from <a t-att-href="this.message.resUrl"><t t-esc="this.message.thread.prefix"/><t t-esc="this.message.channel_id.displayName or message.default_subject"/></a>)
+                                (from <a t-att-href="this.message.resUrl"><t t-esc="this.message.thread.prefix"/><t t-esc="this.message.channel_id.displayName or this.message.default_subject"/></a>)
                             </t>
                             <t t-else="">
                                 on <a t-if="this.message.thread.displayName" t-att-href="this.message.resUrl" t-esc="this.message.thread.displayName"/><em class="pe-1 text-decoration-line-through" t-else="">Deleted document</em>
@@ -819,10 +819,10 @@ tests = [
                             <div class="o-mail-Message-textContent position-relative d-flex" t-att-class="{ 'w-100': this.isEditing }">
                                 <t t-set="showTextVisually" t-value="!this.message.linkPreviewSquash and (this.message.hasTextContent or this.message.subtype_id?.description or this.message.isEmpty)"/>
                                 <t t-if="this.message.message_type === 'notification' and this.message.richBody" t-call="mail.Message.bodyAsNotification" name="bodyAsNotification"/>
-                                <t t-if="this.message.isEmpty or (this.message.message_type !== 'notification' and !this.message.is_transient and (this.message.hasTextContent or this.message.subtype_id?.description or this.isEditing or message.parent_id))">
+                                <t t-if="this.message.isEmpty or (this.message.message_type !== 'notification' and !this.message.is_transient and (this.message.hasTextContent or this.message.subtype_id?.description or this.isEditing or this.message.parent_id))">
                                     <MessageLinkPreviewList t-if="!this.isEditing and this.message.linkPreviewSquash and !this.message.parent_id" messageLinkPreviews="this.message.message_link_preview_ids"/>
                                     <t t-else="">
-                                        <div t-if="this.message.bubbleColor and !props.squashed" class="o-mail-Message-bubbleTail position-absolute d-flex" t-att-style="this.isAlignedRight ? 'right: -4px; transform: rotateY(180deg);' : 'left: -4px;'" t-att-class="{
+                                        <div t-if="this.message.bubbleColor and !this.props.squashed" class="o-mail-Message-bubbleTail position-absolute d-flex" t-att-style="this.isAlignedRight ? 'right: -4px; transform: rotateY(180deg);' : 'left: -4px;'" t-att-class="{
                                             'o-blue': this.message.bubbleColor === 'blue',
                                             'o-green': this.message.bubbleColor === 'green',
                                             'o-orange': this.message.bubbleColor === 'orange',
@@ -880,7 +880,7 @@ tests = [
                                         </div>
                                     </t>
                                 </t>
-                                <t t-if="this.message.bubbleColor and this.message.hasTextContent and !env.inChatWindow and !(this.props.asCard and isMobileOS)" t-call="mail.Message.actions"/>
+                                <t t-if="this.message.bubbleColor and this.message.hasTextContent and !this.env.inChatWindow and !(this.props.asCard and this.isMobileOS)" t-call="mail.Message.actions"/>
                                 <PollResult t-if="this.message.ended_poll_ids.length" poll="this.message.poll"/>
                                 <Poll t-elif="this.message.poll" poll="this.message.poll"/>
                             </div>
@@ -891,7 +891,7 @@ tests = [
                                     unlinkAttachment.bind="this.onClickAttachmentUnlink"
                                     messageSearch="this.props.messageSearch"/>
                             </div>
-                            <MessageLinkPreviewList t-if="(this.message.message_link_preview_ids.length > 0 and store.hasLinkPreviewFeature and !this.message.linkPreviewSquash) or (!isEditing and this.message.linkPreviewSquash and this.message.parent_id)" messageLinkPreviews="this.message.message_link_preview_ids"/>
+                            <MessageLinkPreviewList t-if="(this.message.message_link_preview_ids.length > 0 and this.store.hasLinkPreviewFeature and !this.message.linkPreviewSquash) or (!this.isEditing and this.message.linkPreviewSquash and this.message.parent_id)" messageLinkPreviews="this.message.message_link_preview_ids"/>
                         </div>
                         <t t-if="this.message.bubbleColor and (!this.message.hasTextContent or this.env.inChatWindow) and !(this.props.asCard and this.isMobileOS)" t-call="mail.Message.actions"/>
                     </div>
