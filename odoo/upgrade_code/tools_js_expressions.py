@@ -312,8 +312,8 @@ def is_component(node):
 def process_component_attributes(root, bound_variables):
     for node in iter_elements(root):
         if not isinstance(node.tag, str):
-                continue  # skip comments, processing instructions, etc.
-        
+            continue  # skip comments, processing instructions, etc.
+
         if not is_component(node):
             continue
 
@@ -382,12 +382,14 @@ def process_xpath_expr(expr, bound_variables):
 
     return T_ATTR_RE.sub(repl, expr)
 
+
 def iter_elements(root):
     """Yield only real element nodes (skip comments, PIs, etc.)"""
     for node in root.iter():
         # node.tag is a string for real elements
         if isinstance(node.tag, str):
             yield node
+
 
 def fix_rendering_context(root: etree._ElementTree):
     bound_variables = collect_bound_variables(root)
@@ -435,6 +437,31 @@ def update_template(content: str):
     return result
 
 
+def _aggregate_vars(root: etree._ElementTree, vars):
+    # Find all nodes with t-call="sometemplate"
+    for call_node in root.xpath("//*[@t-call]"):
+        template_name = call_node.get("t-call")
+        if not template_name:
+            continue
+
+        # Ensure a set exists for this template
+        var_set = vars.setdefault(template_name, set())
+
+        # Look for t-set inside this t-call subtree
+        for set_node in call_node.xpath(".//*[@t-set]"):
+            var_name = set_node.get("t-set")
+            if var_name:
+                var_set.add(var_name)
+
+
+def aggregate_vars(content: str, vars={}):
+    def callback(tree):
+        _aggregate_vars(tree, vars)
+
+    update_etree(content, callback)
+    return vars
+
+
 # ------------------------------------------------------------------------------
 # TESTS
 # ------------------------------------------------------------------------------
@@ -461,8 +488,8 @@ tests = [
     },
     {
         "name": "comments",
-        "content": '<div><!-- dfsf --></div>',
-        "expected": '<div><!-- dfsf --></div>',
+        "content": "<div><!-- dfsf --></div>",
+        "expected": "<div><!-- dfsf --></div>",
     },
     {
         "name": "simple t-out",
@@ -592,7 +619,11 @@ tests = [
         "expected": '<div t-key="this.expr">aa</div>',
     },
     {"name": "component", "content": '<A b="c"/>', "expected": '<A b="this.c"/>'},
-    {"name": "component with props translage", "content": '<A b.translate="c"/>', "expected": '<A b.translate="c"/>'},
+    {
+        "name": "component with props translage",
+        "content": '<A b.translate="c"/>',
+        "expected": '<A b.translate="c"/>',
+    },
     {
         "name": "t-component",
         "content": '<t t-component="C" b="c"/>',
