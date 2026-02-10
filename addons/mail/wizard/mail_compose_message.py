@@ -79,6 +79,9 @@ class MailComposeMessage(models.TransientModel):
     subject = fields.Char(
         'Subject',
         compute='_compute_subject', readonly=False, store=True)
+    subject_placeholder = fields.Char(
+        'Subject Placeholder', compute='_compute_subject_placeholder',
+    )
     body = fields.Html(
         'Contents',
         render_engine='qweb', render_options={'post_process': True},
@@ -231,6 +234,22 @@ class MailComposeMessage(models.TransientModel):
                     res_ids = composer._evaluate_res_ids()
                     subject = self.env[composer.model].browse(res_ids)._message_get_suggested_subject_batch()[res_ids[0]]
                 composer.subject = subject
+
+    @api.depends('composition_mode', 'composition_batch', 'model_is_thread', 'res_domain', 'res_ids')
+    def _compute_subject_placeholder(self):
+        """Writeable version of subject, only computed when the default changes."""
+        for composer in self:
+            if (composer.model and
+                composer.composition_mode == 'comment'
+                and not composer.composition_batch
+            ):
+                res_ids = composer._evaluate_res_ids()
+                if composer.model_is_thread and res_ids:
+                    composer.subject_placeholder = self.env[composer.model].browse(res_ids)._message_compute_subject()
+                else:
+                    composer.subject_placeholder = self.env[composer.model].browse(res_ids).display_name
+            else:
+                composer.subject_placeholder = _('e.g. Welcome to MyCompany!')
 
     @api.depends('composition_mode', 'model', 'res_domain', 'res_ids',
                  'template_id')
