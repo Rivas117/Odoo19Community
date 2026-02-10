@@ -603,20 +603,6 @@ class Website(Home):
                 yield start
                 start += len(term)
 
-        def get_best_distance_between_two_words(size_a, list_index_a, size_b, list_index_b):
-            best_distance = None
-            for index_a in list_index_a:
-                goal_after = index_a + size_a
-                goal_before = index_a - size_b
-                for index_b in list_index_b:
-                    if index_b < index_a:
-                        distance = goal_before - index_b
-                    else:
-                        distance = index_b - goal_after
-                    if best_distance is None or best_distance > distance:
-                        best_distance = distance
-            return best_distance
-        
         def get_best_distance(terms, hits):
             best_distance = None
             penalty = 0
@@ -715,28 +701,15 @@ class Website(Home):
                 else:
                     score += MISSING_TERM_PENALTY
 
-                if i > 0:
-                    previous_term = term_list[i - 1]
-                    best_name_gap = get_best_distance_between_two_words(
-                        len(previous_term),
-                        name_hits[previous_term],
-                        len(term),
-                        name_hits[term]
-                    )
-                    best_desc_gap = get_best_distance_between_two_words(
-                        len(previous_term),
-                        desc_hits[previous_term],
-                        len(term),
-                        desc_hits[term]
-                    )
-                    if best_desc_gap:
-                        best_desc_gap *= DESC_DISTANCE_MULTIPLIER
-                    candidates = [c for c in (best_name_gap, best_desc_gap) if c is not None]
-                    if candidates:
-                        score += min(candidates)
-                    else:
-                        score += NO_PROXIMITY_MATCH_PENALTY
-            score = get_best_distance(term_list, desc_hits)
+            name_score = get_best_distance(term_list, name_hits)
+            desc_score = get_best_distance(term_list, desc_hits)
+            if desc_score:
+                desc_score *= DESC_DISTANCE_MULTIPLIER
+            candidates = [c for c in (name_score, desc_score) if c is not None]
+            if candidates:
+                score += min(candidates)
+            else:
+                score += NO_PROXIMITY_MATCH_PENALTY
             print("final score", score)
             scored_results.append((score, result))
 
