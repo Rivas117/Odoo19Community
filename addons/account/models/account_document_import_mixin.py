@@ -396,6 +396,9 @@ class AccountDocumentImportMixin(models.AbstractModel):
             })
         attachments_to_unattach = (attachments - attachments_to_attach).filtered(lambda a: a.res_model == self._name and not a.res_field)
         if attachments_to_unattach:
+            for fname, field in self._fields.items():
+                if field.comodel_name == 'ir.attachment' and field.store:
+                    self[fname] -= attachments_to_unattach
             attachments_to_unattach.write({
                 'res_model': False,
                 'res_id': 0,
