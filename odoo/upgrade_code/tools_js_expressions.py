@@ -291,9 +291,11 @@ def process_component_attributes(root, bound_variables):
             continue
 
         for attr, value in node.attrib.items():
-            if value:
-                node.set(attr, compile_expr(value, bound_variables))
-
+            if not value:
+                continue
+            if attr.startswith("t-"):
+                continue  # skip Owl directives
+            node.set(attr, compile_expr(value, bound_variables))
 
 def process_t_att_attributes(root, bound_variables):
     for node in root.iter():
@@ -320,6 +322,11 @@ def collect_bound_variables(root):
         t_set = el.get("t-set")
         if t_set:
             bound.add(t_set)
+
+        # t-slot-scope defines exactly one variable
+        t_scope = el.get("t-slot-scope")
+        if t_scope:
+            bound.add(t_scope)
 
         # t-as defines a family
         t_as = el.get("t-as")
@@ -409,6 +416,33 @@ tests = [
         "name": "t-if",
         "content": '<div t-if="a or b gt c">aa</div>',
         "expected": '<div t-if="this.a or this.b gt this.c">aa</div>',
+    },
+    {
+        "name": "t-slot scope",
+        "content": """
+<WithSearch t-props="withSearchProps" t-slot-scope="search">
+    <t t-component="Controller"
+        t-on-click="handleActionLinks"
+        t-props="componentProps"
+        context="search.context"
+        domain="search.domain"
+        groupBy="search.groupBy"
+        orderBy="search.orderBy"
+        display="search.display"/>
+</WithSearch>
+""",
+        "expected": """
+<WithSearch t-props="this.withSearchProps" t-slot-scope="search">
+    <t t-component="this.Controller"
+        t-on-click="this.handleActionLinks"
+        t-props="this.componentProps"
+        context="search.context"
+        domain="search.domain"
+        groupBy="search.groupBy"
+        orderBy="search.orderBy"
+        display="search.display"/>
+</WithSearch>
+"""
     },
     {
         "name": "t-key",
@@ -917,21 +951,23 @@ tests = [
 # }
 ]
 
-success = 0
-fail = 0
 
-for test in tests:
-    content = test["content"]
-    output = update_template(content)
-    name = test.get("name")
-    if test["expected"] != output:
-        fail += 1
-        print(f"{name}: fail")
-        print("Expected:")
-        print(test["expected"])
-        print("Output:")
-        print(output)
-    else:
-        success += 1
-if not fail:
-    print(f"Yep, {success} tests passed")
+if __name__ == "__main__":
+    success = 0
+    fail = 0
+
+    for test in tests:
+        content = test["content"]
+        output = update_template(content)
+        name = test.get("name")
+        if test["expected"] != output:
+            fail += 1
+            print(f"{name}: fail")
+            print("Expected:")
+            print(test["expected"])
+            print("Output:")
+            print(output)
+        else:
+            success += 1
+    if not fail:
+        print(f"Yep, {success} tests passed")
