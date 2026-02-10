@@ -282,7 +282,7 @@ def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
 
 
 def is_component(node):
-    return node.tag and node.tag[0].isupper()
+    return (node.tag and node.tag[0].isupper()) or node.get("t-component") is not None
 
 
 def process_component_attributes(root, bound_variables):
@@ -416,6 +416,7 @@ tests = [
         "expected": '<div t-key="this.expr">aa</div>',
     },
     {"name": "component", "content": '<A b="c"/>', "expected": '<A b="this.c"/>'},
+    {"name": "t-component", "content": '<t t-component="C" b="c"/>', "expected": '<t t-component="this.C" b="this.c"/>'},
     {"name": "component, variation", "content": '<A b="(s) ? 1 : 2"/>', "expected": '<A b="(this.s) ? 1 : 2"/>'},
     {
         "name": "component, another variation", 
