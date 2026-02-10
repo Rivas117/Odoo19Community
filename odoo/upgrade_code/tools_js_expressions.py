@@ -402,6 +402,7 @@ def fix_rendering_context(root: etree._ElementTree):
         "t-foreach",
         "t-component",
         "t-props",
+        "t-model",
         "t-tag",
     ):
         for node in root.xpath(f"//*[@{attr}]"):
@@ -442,6 +443,11 @@ tests = [
         "name": "dynamic t-call",
         "content": """<t t-call="{{ getAuthMethodFormTemplate(state.authMethod) }}"/>""",
         "expected": """<t t-call="{{ this.getAuthMethodFormTemplate(this.state.authMethod) }}"/>""",
+    },
+    {
+        "name": "t-model",
+        "content": '<input t-model="state.value"/>',
+        "expected": '<input t-model="this.state.value"/>',
     },
     {
         "name": "simple t-esc",
