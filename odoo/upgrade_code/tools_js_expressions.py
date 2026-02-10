@@ -365,7 +365,7 @@ def collect_bound_variables(root):
 
 
 T_ATTR_RE = re.compile(r"@t-([\w-]+)='(.*?)'")
-SKIP_XPATH_ATTRS = {"name", "ref", "set-slot"}  # attributes to skip
+SKIP_XPATH_ATTRS = {"name", "ref", "set-slot", "slot"}  # attributes to skip
 
 
 def process_xpath_expr(expr, bound_variables):
@@ -545,6 +545,11 @@ tests = [
     },
     {
         "name": "simple xpath 3",
+        "content": """<xpath expr="//t[@t-slot='default']"/>""",
+        "expected": """<xpath expr="//t[@t-slot='default']"/>""",
+    },
+    {
+        "name": "simple xpath 4",
         "content": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
         "expected": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
     },
