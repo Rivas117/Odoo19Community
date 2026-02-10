@@ -210,6 +210,7 @@ def compile_expr(expr, bound_variables):
     # stripped = re.sub(r'\u2007', '', stripped)
     tokens = tokenize(stripped)
     local_vars = set()
+    stack = []  # track {, [, ( for group context
 
     # print([(t.value, t.type) for t in tokens])
     i = 0
@@ -220,6 +221,13 @@ def compile_expr(expr, bound_variables):
             continue
         next_tok = next_non_whitespace(tokens, i)
         prev_tok = prev_non_whitespace(tokens, i)
+        group_type = stack[-1] if stack else None
+
+        # --- Track groups ---
+        if tok.type in ("LEFT_BRACE", "LEFT_BRACKET", "LEFT_PAREN"):
+            stack.append(tok.type)
+        elif tok.type in ("RIGHT_BRACE", "RIGHT_BRACKET", "RIGHT_PAREN"):
+            stack.pop()
 
         # Arrow detection
         if next_tok and next_tok.type == "OPERATOR" and next_tok.value == "=\u2007>":
@@ -249,7 +257,16 @@ def compile_expr(expr, bound_variables):
                 and next_tok.type == "COLON"
             )
         ):
-            tok.value = f"this.{tok.value}"
+            if (
+                group_type == "LEFT_BRACE"
+                and prev_tok
+                and (prev_tok.type == "LEFT_BRACE" or prev_tok.type == "COMMA")
+                and next_tok
+                and (next_tok.type == "RIGHT_BRACE" or next_tok.type == "COMMA")
+            ):
+                tok.value = f"{tok.value}: this.{tok.value}"
+            else:
+                tok.value = f"this.{tok.value}"
 
         i += 1
 
@@ -299,7 +316,7 @@ def process_component_attributes(root, bound_variables):
         for attr, value in node.attrib.items():
             if not value:
                 continue
-            if attr.startswith("t-"):
+            if attr.startswith("t-") or attr.endswith(".translate"):
                 continue  # skip Owl directives
             node.set(attr, compile_expr(value, bound_variables))
 
@@ -345,6 +362,7 @@ def collect_bound_variables(root):
 
 T_ATTR_RE = re.compile(r"@t-[\w-]+='(.*?)'")
 
+
 def process_xpath_expr(expr, bound_variables):
     def repl(match):
         js_expr = match.group(1)
@@ -353,6 +371,7 @@ def process_xpath_expr(expr, bound_variables):
         return match.group(0).replace(js_expr, new_expr)
 
     return T_ATTR_RE.sub(repl, expr)
+
 
 def fix_rendering_context(root: etree._ElementTree):
     bound_variables = collect_bound_variables(root)
@@ -385,10 +404,10 @@ def fix_rendering_context(root: etree._ElementTree):
 
     process_component_attributes(root, bound_variables)
 
-    for node in root.xpath('//xpath[@expr]'):
-        expr = node.get('expr')
+    for node in root.xpath("//xpath[@expr]"):
+        expr = node.get("expr")
         if expr:
-            node.set('expr', process_xpath_expr(expr, bound_variables))
+            node.set("expr", process_xpath_expr(expr, bound_variables))
 
 
 def update_template(content: str):
@@ -446,6 +465,26 @@ tests = [
         "expected": '<div t-on-click="this.onClick"/>',
     },
     {
+        "name": "short object notation",
+        "content": '<C t-props="{ a }"/>',
+        "expected": '<C t-props="{ a: this.a }"/>',
+    },
+    {
+        "name": "short object notation, 2",
+        "content": '<C t-props="{ a, b }"/>',
+        "expected": '<C t-props="{ a: this.a, b: this.b }"/>',
+    },
+    {
+        "name": "short object notation, 3",
+        "content": '<C t-props="{ a, b, c }"/>',
+        "expected": '<C t-props="{ a: this.a, b: this.b, c: this.c }"/>',
+    },
+    {
+        "name": "short object notation, 3",
+        "content": '<C t-props="{ a, b: this.u, c }"/>',
+        "expected": '<C t-props="{ a: this.a, b: this.u, c: this.c }"/>',
+    },
+    {
         "name": "t-on-click.bind",
         "content": '<div t-on-click.bind="onClick"/>',
         "expected": '<div t-on-click.bind="this.onClick"/>',
@@ -498,6 +537,7 @@ tests = [
         "expected": '<div t-key="this.expr">aa</div>',
     },
     {"name": "component", "content": '<A b="c"/>', "expected": '<A b="this.c"/>'},
+    {"name": "component with props translage", "content": '<A b.translate="c"/>', "expected": '<A b.translate="c"/>'},
     {
         "name": "t-component",
         "content": '<t t-component="C" b="c"/>',
@@ -698,9 +738,9 @@ tests = [
 </t>
 """,
     },
-        {
-            "name": "mail message component",
-            "content": """
+    {
+        "name": "mail message component",
+        "content": """
     <t t-name="mail.Message">
         <ActionSwiper onRightSwipe="onRightSwipe">
             <t t-set="dummy" t-value="computeActions()"/>
@@ -852,7 +892,7 @@ tests = [
         </ActionSwiper>
     </t>
     """,
-            "expected": """
+        "expected": """
     <t t-name="mail.Message">
         <ActionSwiper onRightSwipe="this.onRightSwipe">
             <t t-set="dummy" t-value="this.computeActions()"/>
@@ -1003,8 +1043,8 @@ tests = [
             </div>
         </ActionSwiper>
     </t>
-    """
-    }
+    """,
+    },
 ]
 
 WHITELIST = [
