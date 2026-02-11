@@ -88,6 +88,7 @@ export function extractM2OFieldProps(staticInfo, dynamicInfo) {
         openActionContext: context || "{}",
         placeholder,
         searchThreshold: options.search_threshold,
+        preventMemoization: options.skip_name_search_optimization,
         string,
     };
 }
@@ -111,6 +112,7 @@ export class Many2OneField extends Component {
         placeholder: { type: String, optional: true },
         searchLimit: { type: Number, optional: true },
         searchThreshold: { type: Number, optional: true },
+        preventMemoization: { type: Boolean, optional: true },
         string: { type: String, optional: true },
     };
 
