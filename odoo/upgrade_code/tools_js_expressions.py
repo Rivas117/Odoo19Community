@@ -276,12 +276,7 @@ def compile_expr(expr, bound_variables):
 
 INTERP_RE = re.compile(r"(#\{(.*?)\}|\{\{(.*?)\}\})")
 
-
-def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
-    value = node.get(attr)
-    if not value:
-        return
-
+def _process_dynamic_string(str, bound_variables):
     def repl(match):
         # Pick the captured group depending on which syntax matched
         expr = match.group(2) if match.group(2) is not None else match.group(3)
@@ -300,7 +295,14 @@ def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
         else:
             return f"{{{{{' ' * leading_ws}{compiled}{' ' * trailing_ws}}}}}"
 
-    new_value = INTERP_RE.sub(repl, value)
+    return INTERP_RE.sub(repl, str)    
+
+def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
+    value = node.get(attr)
+    if not value:
+        return
+
+    new_value = _process_dynamic_string(value, bound_variables)
     node.set(attr, new_value)
 
 
@@ -376,7 +378,10 @@ def process_xpath_expr(expr, bound_variables):
             # return original string unchanged
             return match.group(0)
 
-        new_expr = compile_expr(js_expr, bound_variables)
+        if attr_name == "call":
+            new_expr = _process_dynamic_string(js_expr, bound_variables)
+        else:
+            new_expr = compile_expr(js_expr, bound_variables)
         # preserve quotes
         return match.group(0).replace(js_expr, new_expr)
 
@@ -463,7 +468,6 @@ def replace_x_path_only(content: str):
                 for xp in node.xpath(".//xpath[@expr]"):
                     expr = xp.get("expr")
                     if expr:
-                        print(expr)
                         xp.set("expr", process_xpath_expr(expr, {}))
         return
     result = update_etree(content, fix_xpath)
@@ -628,6 +632,16 @@ tests = [
         "name": "simple xpath 4",
         "content": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
         "expected": """<xpath expr="//Layout/t[@t-set-slot='control-panel-actions']" position="replace"/>""",
+    },
+    {
+        "name": "simple xpath 5, t-call",
+        "content": """<xpath expr="//*[@t-call='web.StatusBarField.Dropdown']" />""",
+        "expected": """<xpath expr="//*[@t-call='web.StatusBarField.Dropdown']" />""",
+    },
+    {
+        "name": "simple xpath 5, t-call dynamic",
+        "content": """<xpath expr="//*[@t-call='{{a}}']" />""",
+        "expected": """<xpath expr="//*[@t-call='{{this.a}}']" />""",
     },
     {
         "name": "t-slot scope",
