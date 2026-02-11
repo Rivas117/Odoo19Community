@@ -698,6 +698,23 @@ test(`decoration works on widgets`, async () => {
     expect(`.o_field_widget[name="foo"]`).toHaveClass("text-danger");
 });
 
+test(`decoration-muted works on avatars`, async () => {
+    await mountView({
+        resModel: "partner",
+        type: "form",
+        arch: `
+            <form>
+                <field name="int_field"/>
+                <field name="parent_id" widget="many2one_avatar" decoration-muted="int_field &lt; 5"/>
+                <field name="parent_id" widget="many2one_avatar" decoration-muted="int_field &gt; 5"/>
+            </form>
+        `,
+        resId: 2,
+    });
+    expect(`.o_avatar:eq(0) img`).not.toHaveStyle({ opacity: 0.5, filter: "grayscale(1)" });
+    expect(`.o_avatar:eq(1) img`).toHaveStyle({ opacity: 0.5, filter: "grayscale(1)" });
+});
+
 test(`form with o2m having a many2many fields using the many2many_tags widget along the color_field option`, async () => {
     // In this scenario, the x2many form view isn't inline, so when we click on the record,
     // it does an independant getView, which doesn't return all fields of the model. In the
