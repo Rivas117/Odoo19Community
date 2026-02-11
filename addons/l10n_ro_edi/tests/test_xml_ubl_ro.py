@@ -168,7 +168,12 @@ class TestUBLRO(TestUBLCommon):
             'acc_type': 'iban',
             'partner_id': cls.company_data['company'].partner_id.id,
             'acc_number': 'RO98RNCB1234567890123456',
+<<<<<<< e1804c1d91368f970bf5e387f836640e77112267
             'bank_id': cls.bank.id,
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+=======
+            'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         })
 
         cls.partner_a = cls.env['res.partner'].create({
@@ -180,7 +185,7 @@ class TestUBLRO(TestUBLCommon):
             'vat': 'RO1234567897',
             'phone': '+40 123 456 780',
             'street': "Rolling Roast, 88",
-            'bank_ids': [(0, 0, {'acc_number': 'RO98RNCB1234567890123456'})],
+            'bank_ids': [(0, 0, {'acc_number': 'RO98RNCB1234567890123456', 'allow_out_payment': True})],
             'ref': 'ref_partner_a',
             'invoice_edi_format': 'ciusro',
         })
