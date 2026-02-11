@@ -17,10 +17,10 @@ from odoo.tools.image import image_data_uri
 
 from odoo.addons.base.tests.common import TransactionCaseWithUserDemo
 from odoo.addons.base.tests.files import SVG_B64, ZIP_RAW
-from odoo.addons.base.tests.test_expression import TransactionExpressionCase
+from odoo.addons.test_orm.tests.test_domain import TransactionExpressionCase
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestFields(TransactionCaseWithUserDemo, TransactionExpressionCase):
     def setUp(self):
         # for tests methods that create custom models/fields
@@ -3812,7 +3812,7 @@ class SudoCommands(TransactionCaseWithUserDemo):
                 })
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestHtmlField(TransactionCase):
 
     def setUp(self):
@@ -3975,7 +3975,7 @@ class TestHtmlField(TransactionCase):
         self.assertEqual(patch.call_count, 2)
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestMagicFields(TransactionCase):
 
     def test_write_date(self):
@@ -4017,7 +4017,7 @@ class TestMagicFields(TransactionCase):
         self.assertTrue(field.store)
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestParentStore(TransactionCaseWithUserDemo):
 
     @classmethod
@@ -4237,7 +4237,7 @@ class TestParentStore(TransactionCaseWithUserDemo):
         )
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestRequiredMany2one(TransactionCase):
 
     def test_explicit_ondelete(self):
@@ -4260,7 +4260,7 @@ class TestRequiredMany2one(TransactionCase):
             field.setup_nonrelated(Model)
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestRequiredMany2oneTransient(TransactionCase):
 
     def test_explicit_ondelete(self):
@@ -4319,7 +4319,7 @@ class TestMany2oneReference(TransactionExpressionCase):
 
 
 @tagged('selection_abstract')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestSelectionDeleteUpdate(TransactionCase):
 
     MODEL_ABSTRACT = 'test_orm.state_mixin'
@@ -4338,7 +4338,7 @@ class TestSelectionDeleteUpdate(TransactionCase):
 
 
 @tagged('selection_update_base')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestSelectionUpdates(TransactionCase):
     MODEL_BASE = 'test_orm.model_selection_base'
     MODEL_RELATED = 'test_orm.model_selection_related'
@@ -4376,7 +4376,7 @@ class TestSelectionUpdates(TransactionCase):
 
 
 @tagged('selection_ondelete_base')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestSelectionOndelete(TransactionCase):
 
     MODEL_BASE = 'test_orm.model_selection_base'
@@ -4567,7 +4567,7 @@ class TestSelectionOndelete(TransactionCase):
 
 
 @tagged('selection_ondelete_advanced')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestSelectionOndeleteAdvanced(TransactionCase):
 
     MODEL_BASE = 'test_orm.model_selection_base'
@@ -4666,7 +4666,7 @@ class TestSelectionOndeleteAdvanced(TransactionCase):
             self.registry._setup_models__(self.env.cr, [])  # incremental setup
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestFieldParametersValidation(TransactionCase):
     def test_invalid_parameter(self):
         from odoo.orm.model_classes import add_to_registry  # noqa: PLC0415
@@ -4724,7 +4724,7 @@ def update(model, *fnames):
     )
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestComputeQueries(TransactionCase):
     """ Test the queries made by create() with computed fields. """
 
@@ -4924,7 +4924,7 @@ class TestComputeQueries(TransactionCase):
             self.assertEqual(patch_compute.call_count, 1)
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestComputeSudo(TransactionCaseWithUserDemo):
     def test_compute_sudo_depends_context_uid(self):
         record = self.env['test_orm.compute.sudo'].create({})
@@ -4932,7 +4932,7 @@ class TestComputeSudo(TransactionCaseWithUserDemo):
 
 
 @tagged('unlink_constraints')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestUnlinkConstraints(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -4968,7 +4968,7 @@ class TestUnlinkConstraints(TransactionCase):
 
 
 @tagged('wrong_related_path')
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestWrongRelatedError(TransactionCase):
     def test_wrong_related_path(self):
         from odoo.orm.model_classes import add_to_registry  # noqa: PLC0415
@@ -4990,7 +4990,7 @@ class TestWrongRelatedError(TransactionCase):
             self.registry._setup_models__(self.env.cr, [])  # incremental setup
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestPrecomputeModel(TransactionCase):
 
     def test_precompute_consistency(self):
@@ -5050,7 +5050,7 @@ class TestPrecomputeModel(TransactionCase):
             self.registry.get_trigger_tree(Model._fields.values())
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestPrecompute(TransactionCase):
 
     def test_precompute(self):
@@ -5233,7 +5233,7 @@ class TestPrecompute(TransactionCase):
             model.create({})
 
 
-@tagged('at_install', '-post_install')  # LEGACY at_install
+@tagged('at_install', '-post_install')
 class TestModifiedPerformance(TransactionCase):
 
     @classmethod
@@ -5336,3 +5336,34 @@ class TestAttributes(TransactionCase):
 
         with self.assertRaises(AttributeError):
             instance.unknown = 42
+
+
+class TestCompanyDependent(TransactionCase):
+    def test_orm_ondelete_restrict(self):
+        # model_A
+        #  | field_a                           company dependent many2one is
+        #  | company dependent many2one        stored as jsonb and doesn't
+        #  | (ondelete='restrict')             have db ON DELETE action
+        #  v
+        # model_B
+        #  | field_b                           if a row for model_B is deleted
+        #  | many2one (ondelete='cascade')     because of ON DELETE CASCADE,
+        #  v                                   model_A will reference a deleted
+        # model_C                              row and logically be NULL when read
+        #
+        #                                      this test asks you to move the
+        #                                      ON DELETE CASCADE logic of model_B
+        #                                      to ORM and remove ondelete='cascade'
+
+        for model in self.env.registry.values():
+            for field in model._fields.values():
+                if field.company_dependent and field.type == 'many2one' and field.ondelete.lower() == 'restrict':
+                    for comodel_field in self.env[field.comodel_name]._fields.values():
+                        self.assertFalse(
+                            comodel_field.type == 'many2one' and comodel_field.ondelete == 'cascade',
+                            (f'when a row for {comodel_field.comodel_name} is deleted, a row for {comodel_field.model_name} '
+                             f'may also be deleted for sake of on delete cascade field {comodel_field}, which will '
+                             f'bypass the ORM ondelete="restrict" check for a company dependent many2one field {field}. '
+                             f'Please override the unlink method of {comodel_field.comodel_name} and do the ORM on '
+                             f'delete cascade logic and remove/override the ondelete="cascade" of {comodel_field}')
+                        )
