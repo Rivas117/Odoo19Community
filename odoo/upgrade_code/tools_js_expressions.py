@@ -276,6 +276,7 @@ def compile_expr(expr, bound_variables):
 
 INTERP_RE = re.compile(r"(#\{(.*?)\}|\{\{(.*?)\}\})")
 
+
 def _process_dynamic_string(str, bound_variables):
     def repl(match):
         # Pick the captured group depending on which syntax matched
@@ -295,7 +296,8 @@ def _process_dynamic_string(str, bound_variables):
         else:
             return f"{{{{{' ' * leading_ws}{compiled}{' ' * trailing_ws}}}}}"
 
-    return INTERP_RE.sub(repl, str)    
+    return INTERP_RE.sub(repl, str)
+
 
 def process_dynamic_string(node, bound_variables, attr="t-attf-class"):
     value = node.get(attr)
@@ -396,20 +398,23 @@ def iter_elements(root):
             yield node
 
 
+DIRECTIVES = [
+    "t-esc",
+    "t-out",
+    "t-value",
+    "t-key",
+    "t-if",
+    "t-elif",
+    "t-foreach",
+    "t-component",
+    "t-props",
+    "t-model",
+    "t-tag",
+]
+
+
 def fix_template(root: etree._ElementTree, bound_variables):
-    for attr in (
-        "t-esc",
-        "t-out",
-        "t-value",
-        "t-key",
-        "t-if",
-        "t-elif",
-        "t-foreach",
-        "t-component",
-        "t-props",
-        "t-model",
-        "t-tag",
-    ):
+    for attr in DIRECTIVES:
         for node in root.xpath(f"//*[@{attr}]"):
             node.set(attr, compile_expr(node.get(attr), bound_variables))
 
@@ -438,13 +443,25 @@ def fix_template(root: etree._ElementTree, bound_variables):
         if expr:
             node.set("expr", process_xpath_expr(expr, bound_variables))
 
+        for n in root.xpath("//attribute[@name]"):
+            attr = n.get("name")
+            if attr in DIRECTIVES:
+                n.text = compile_expr(n.text, bound_variables)
+            if attr.startswith("t-on-"):
+                n.text = compile_expr(n.text, bound_variables)
+            if attr.startswith("t-att-"):
+                n.text = compile_expr(n.text, bound_variables)
+
+
 def fix_rendering_context(root: etree._ElementTree, vars):
-    template_nodes = set(root.xpath('//*[@t-name]'))
+    template_nodes = set(root.xpath("//*[@t-name]"))
 
     if template_nodes:
         for template in template_nodes:
-            name = template.attrib['t-name']
-            bound_variables = collect_bound_variables(template) | set(vars.get(name, {}))
+            name = template.attrib["t-name"]
+            bound_variables = collect_bound_variables(template) | set(
+                vars.get(name, {})
+            )
 
             fix_template(template, bound_variables)
 
@@ -452,13 +469,14 @@ def fix_rendering_context(root: etree._ElementTree, vars):
         bound_variables = collect_bound_variables(root)
         fix_template(root, bound_variables)
 
-def update_template(content: str, vars):
 
+def update_template(content: str, vars):
     def callback(tree):
         fix_rendering_context(tree, vars)
 
     result = update_etree(content, callback)
     return result
+
 
 def replace_x_path_only(content: str):
     def fix_xpath(root: etree._ElementTree):
@@ -470,6 +488,7 @@ def replace_x_path_only(content: str):
                     if expr:
                         xp.set("expr", process_xpath_expr(expr, {}))
         return
+
     result = update_etree(content, fix_xpath)
     return result
 
@@ -642,6 +661,32 @@ tests = [
         "name": "simple xpath 5, t-call dynamic",
         "content": """<xpath expr="//*[@t-call='{{a}}']" />""",
         "expected": """<xpath expr="//*[@t-call='{{this.a}}']" />""",
+    },
+    {
+        "name": "xpath position=attribute",
+        "content": """
+<xpath expr="//div[hasclass('o_cp_action_menus')]" position="attributes">
+    <attribute name="t-if">env.isSmall or hasItems</attribute>
+</xpath>
+""",
+        "expected": """
+<xpath expr="//div[hasclass('o_cp_action_menus')]" position="attributes">
+    <attribute name="t-if">this.env.isSmall or this.hasItems</attribute>
+</xpath>
+""",
+    },
+    {
+        "name": "xpath position=attribute",
+        "content": """
+<xpath expr="//div[hasclass('o_cp_action_menus')]" position="attributes">
+    <attribute name="t-on-click">onClick</attribute>
+</xpath>
+""",
+        "expected": """
+<xpath expr="//div[hasclass('o_cp_action_menus')]" position="attributes">
+    <attribute name="t-on-click">this.onClick</attribute>
+</xpath>
+""",
     },
     {
         "name": "t-slot scope",
@@ -1232,7 +1277,7 @@ test_xpath = [
         </xpath>
     </t>
 </templates>
-        """
+        """,
     },
 ]
 
@@ -1281,10 +1326,9 @@ if __name__ == "__main__":
     if not fail:
         print(f"Yep, {success} tests passed")
 
-
     c1 = '<t t-name="abc"><t t-out="a"/><t t-out="b"/></t>'
     e1 = '<t t-name="abc"><t t-out="a"/><t t-out="this.b"/></t>'
-    r1 = update_template(c1, { "abc": set(["a"])})
+    r1 = update_template(c1, {"abc": set(["a"])})
 
     if r1 == e1:
         print("success for vars")
