@@ -15,6 +15,7 @@ import { MAIN_PLUGINS } from "../src/plugin_sets";
 import { setupEditor } from "./_helpers/editor";
 import { getContent, setSelection } from "./_helpers/selection";
 import { insertText, tripleClick } from "./_helpers/user_actions";
+import { unformat } from "./_helpers/format";
 import { withSequence } from "@html_editor/utils/resource";
 import { callbacksForCursorUpdate } from "@html_editor/utils/selection";
 import { SelectionPlugin } from "@html_editor/core/selection_plugin";
@@ -278,6 +279,7 @@ test("press 'ctrl+a' in 'contenteditable' should only select his content", async
     );
 });
 
+<<<<<<< 579059364492340bcd61b51c4b03cfca15da95e9
 test.tags("focus required");
 test("should focus the nearest editable ancestor when selection is inside a non-editable", async () => {
     const { editor } = await setupEditor(
@@ -295,6 +297,31 @@ test("should focus the nearest editable ancestor when selection is inside a non-
     expect(p).toBeFocused();
 });
 
+||||||| 0ff97c467a29bd08eaca7534ed206afda444c898
+=======
+test("press 'ctrl+a' with 'contenteditable=false' at start should anchors selection in editable", async () => {
+    const { el } = await setupEditor(
+        unformat(`
+                <div contenteditable="false">
+                    <div>abc</div>
+                    <div contenteditable="true">def</div>
+                </div>
+                <div class="o-paragraph">ghi[]</div>
+            `)
+    );
+    await press(["ctrl", "a"]);
+    expect(getContent(el)).toBe(
+        unformat(`
+                [<div contenteditable="false">
+                    <div>abc</div>
+                    <div contenteditable="true">def</div>
+                </div>
+                <div class="o-paragraph">ghi]</div>
+            `)
+    );
+});
+
+>>>>>>> 063ce41a362436355139fe11cda166fa2e5315fa
 test("restore a selection when you are not in the editable shouldn't move the focus", async () => {
     class TestInput extends Component {
         static template = xml`<input t-ref="input" t-att-value="'eee'" class="test"/>`;
