@@ -3,8 +3,10 @@ import {
     contains,
     insertText,
     openDiscuss,
+    openFormView,
     start,
     startServer,
+    triggerHotkey,
 } from "@mail/../tests/mail_test_helpers";
 import { withGuest } from "@mail/../tests/mock_server/mail_mock_server";
 import { describe, expect, test } from "@odoo/hoot";
@@ -61,4 +63,16 @@ test('Receives visitor typing status "is typing"', async () => {
         })
     );
     await contains(".o-discuss-Typing", { text: "Visitor 20 is typing..." });
+});
+
+test("Can press tab when typing in chatter", async () => {
+    const pyEnv = await startServer();
+    const partnerId = pyEnv["res.partner"].create({ name: "John Doe" });
+    await start();
+    await openFormView("res.partner", partnerId);
+    await contains("button:text('Send message')");
+    await contains(".o-mail-Composer", { count: 0 });
+    await click("button:text('Send message')");
+    await contains(".o-mail-Composer");
+    triggerHotkey("Tab");
 });
