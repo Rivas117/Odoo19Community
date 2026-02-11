@@ -1058,6 +1058,7 @@ class AccountMove(models.Model):
             return (currency_priority, not bank.allow_out_payment)
 
         for move in self:
+<<<<<<< 7c7c6663e28974834d1569b27605f6ce400c7b16
             if move.is_inbound() and (
                 payment_method := (
                     move.preferred_payment_method_line_id
@@ -1070,6 +1071,19 @@ class AccountMove(models.Model):
             move.partner_bank_id = move.bank_partner_id.bank_ids.filtered(
                 lambda bank: not bank.company_id or bank.company_id == move.company_id
             ).sorted(key=_bank_selection_key)[:1]
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            # This will get the bank account from the partner in an order with the trusted first
+            bank_ids = move.bank_partner_id.bank_ids.filtered(
+                lambda bank: not bank.company_id or bank.company_id == move.company_id
+            ).sorted(lambda bank: not bank.allow_out_payment)
+            move.partner_bank_id = bank_ids[:1]
+=======
+            # This will get the bank account from the partner in an order with the trusted first
+            bank_ids = move.bank_partner_id.bank_ids.filtered(
+                lambda bank: (not bank.company_id or bank.company_id == move.company_id) and bank.allow_out_payment
+            )
+            move.partner_bank_id = bank_ids[:1]
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
 
     @api.depends('partner_id')
     def _compute_invoice_payment_term_id(self):
@@ -5512,6 +5526,10 @@ class AccountMove(models.Model):
                 validation_msgs.add(_(
                     "The recipient bank account linked to this invoice is archived.\n"
                     "So you cannot confirm the invoice."
+                ))
+            if invoice.partner_bank_id and invoice.is_inbound() and not invoice.partner_bank_id.allow_out_payment:
+                raise UserError(_(
+                    "The company bank account linked to this invoice is not trusted, please double-check and trust it before confirming, or remove it"
                 ))
             if float_compare(invoice.amount_total, 0.0, precision_rounding=invoice.currency_id.rounding) < 0:
                 validation_msgs.add(_(
