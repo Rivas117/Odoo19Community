@@ -377,9 +377,11 @@ class HolidaysAllocation(models.Model):
         return carryover_date
 
     def _add_days_to_allocation(self, current_level, current_level_maximum_leave, leaves_taken, period_start, period_end):
+        start_date = self.env.context.get('start_date') or self.lastcall
         days_to_add = self._process_accrual_plan_level(
-            current_level, period_start, self.lastcall, period_end, self.nextcall)
+            current_level, period_start, start_date, period_end, self.nextcall)
         self.number_of_days += days_to_add
+        print(f'{start_date} - {self.nextcall} +{days_to_add} - {self.number_of_days}')
         if current_level.cap_accrued_time:
             self.number_of_days = min(self.number_of_days, current_level_maximum_leave + leaves_taken)
 
@@ -512,6 +514,8 @@ class HolidaysAllocation(models.Model):
             # get current level and normal period boundaries, then set nextcall, adjusted for level transition and carryover
             # add days, trimmed if there is a maximum_leave
             while allocation.nextcall <= date_to:
+                if str(allocation.nextcall) == '2026-11-15':
+                    a = 3
                 if allocation.holiday_status_id.request_unit in ["day", "half_day"]:
                     leaves_taken = _get_leaves_taken(allocation)
                 else:
@@ -522,24 +526,37 @@ class HolidaysAllocation(models.Model):
                 if current_level.cap_accrued_time:
                     current_level_maximum_leave = current_level.maximum_leave if current_level.added_value_type == "day" else current_level.maximum_leave / (allocation.employee_id.sudo().resource_id.calendar_id.hours_per_day or HOURS_PER_DAY)
                 nextcall = current_level._get_next_date(allocation.nextcall)
-                # Since _get_previous_date returns the given date if it corresponds to a call date
-                # this will always return lastcall except possibly on the first call
-                # this is used to prorate the first number of days given to the employee
                 period_start = current_level._get_previous_date(allocation.lastcall)
                 period_end = current_level._get_next_date(allocation.lastcall)
                 # There are 2 cases where nextcall could be closer than the normal period:
                 # 1. Passing from one level to another, if mode is set to 'immediately'
+                on_level_transition = False
                 if current_level_idx < (len(level_ids) - 1) and allocation.accrual_plan_id.transition_mode == 'immediately':
                     next_level = level_ids[current_level_idx + 1]
                     current_level_last_date = allocation.date_from + get_timedelta(next_level.start_count, next_level.start_type)
                     if allocation.nextcall != current_level_last_date:
                         nextcall = min(nextcall, current_level_last_date)
+                    else:
+                        on_level_transition = True
                 # 2. On carry-over date
                 carryover_date = allocation._get_carryover_date(allocation.nextcall)
                 if allocation.nextcall < carryover_date < nextcall:
                     nextcall = min(nextcall, carryover_date)
-                if not allocation.already_accrued:
-                    allocation._add_days_to_allocation(current_level, current_level_maximum_leave, leaves_taken, period_start, period_end)
+                if not allocation.already_accrued and (allocation.nextcall == period_end or on_level_transition):
+                    start_date = period_start
+                    if current_level_idx > 0:
+                        prev_level_end = current_level._get_level_transition_date(allocation.date_from)
+                        if allocation.accrual_plan_id.transition_mode == 'end_of_accrual':
+                            prev_level = level_ids[current_level_idx - 1]
+                            # If period doesn't end on level transition then get next period end
+                            if prev_level._get_previous_date(prev_level_end) != prev_level_end:
+                                prev_level_end = level_ids[current_level_idx - 1]._get_next_date(prev_level_end)
+                        start_date = max(start_date, prev_level_end)
+                    else:
+                        start_date = max(start_date, first_level_start_date)
+
+                    allocation.with_context({'start_date': start_date})._add_days_to_allocation(
+                        current_level, current_level_maximum_leave, leaves_taken, period_start, period_end)
                 # if it's the carry-over date, adjust days using current level's carry-over policy, then continue
                 if allocation.nextcall == carryover_date:
                     if current_level.action_with_unused_accruals in ['lost', 'maximum']:
@@ -557,17 +574,37 @@ class HolidaysAllocation(models.Model):
                     allocation.nextcall = date_to
                     force_period = False
 
+            def _get_current_level_is_accrual_date(target_date):
+                """ Returns the level the `target_date` belongs to, the start of the period and wether `target_date` is an accrual day or not """
+                current_level, current_level_idx = allocation._get_current_accrual_plan_level_id(target_date)
+                # Note: for _get_current_accrual_plan_level_id, the first day of a level belongs to the previous level (but it shouldn't, to be fixed in master)
+                if allocation.accrual_plan_id.transition_mode == 'immediately':
+                    level_starts = {level._get_level_transition_date(allocation.date_from): level for level in allocation.accrual_plan_id.level_ids}
+                    # For _get_current_accrual_plan_level_id, the first day of a level belongs to the previous level (but it shouldn't)
+                    if level := level_starts.get(target_date):
+                        current_level = level
+                    period_start = current_level._get_previous_date(target_date)
+                    is_accrual_date = period_start == target_date or target_date in level_starts
+                else:
+                    if not current_level:
+                        current_level = allocation.accrual_plan_id.level_ids[0]
+                    period_start = current_level._get_previous_date(target_date)
+                    is_accrual_date = period_start == target_date or target_date == current_level._get_previous_date(target_date)
+                return current_level, period_start, is_accrual_date
+
             # if plan.accrued_gain_time == 'start', process next period and set flag 'already_accrued', this will skip adding days
             # once, preventing double allocation.
             if allocation.accrual_plan_id.accrued_gain_time == 'start':
-                # check that we are at the start of a period, not on a carry-over or level transition date
-                level_start = {level._get_level_transition_date(allocation.date_from): level for level in allocation.accrual_plan_id.level_ids}
-                current_level = level_start.get(allocation.lastcall) or current_level or allocation.accrual_plan_id.level_ids[0]
-                period_start = current_level._get_previous_date(allocation.lastcall)
-                if current_level.cap_accrued_time:
-                    current_level_maximum_leave = current_level.maximum_leave if current_level.added_value_type == "day" else current_level.maximum_leave / (allocation.employee_id.sudo().resource_id.calendar_id.hours_per_day or HOURS_PER_DAY)
-                leaves_taken = _get_leaves_taken(allocation)
-                allocation._add_days_to_allocation(current_level, current_level_maximum_leave, leaves_taken, period_start, allocation.nextcall)
+                print('Additionnal loop')
+                # Assert allocation.lastcall is an accrual date
+                current_level, period_start, is_accrual_date = _get_current_level_is_accrual_date(allocation.lastcall)
+                if is_accrual_date:
+                    if current_level.cap_accrued_time:
+                        current_level_maximum_leave = current_level.maximum_leave if current_level.added_value_type == "day" else current_level.maximum_leave / (allocation.employee_id.sudo().resource_id.calendar_id.hours_per_day or HOURS_PER_DAY)
+                    leaves_taken = _get_leaves_taken(allocation)
+                    nextcall_level, nextcall_period_start, nextcall_is_accrual_date = _get_current_level_is_accrual_date(allocation.nextcall)
+
+                    allocation._add_days_to_allocation(current_level, current_level_maximum_leave, leaves_taken, period_start, allocation.nextcall)
                 allocation.already_accrued = True
 
     @api.model
