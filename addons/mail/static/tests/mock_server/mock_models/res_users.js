@@ -57,11 +57,11 @@ export class ResUsers extends webModels.ResUsers {
                                         "name",
                                         "tz",
                                         "user",
-                                        ...ResPartner._get_store_im_status_fields(),
                                     ],
                                 })
                             ),
                             "notification_type",
+                            ...this._get_store_im_status_fields(),
                         ],
                     })
                 ),
@@ -204,6 +204,13 @@ export class ResUsers extends webModels.ResUsers {
             ];
         }
         return Object.values(userActivitiesByModelName);
+    }
+
+    _get_store_im_status_fields() {
+        return [
+            mailDataHelpers.Store.attr("im_status"),
+            mailDataHelpers.Store.attr("im_status_access_token", (p) => p.id),
+        ];
     }
 
     _get_store_avatar_card_fields() {
