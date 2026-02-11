@@ -200,6 +200,17 @@ class TestPaymentProvider(PaymentCommon):
         )
         self.assertNotIn(self.provider, compatible_providers)
 
+    def test_provider_not_compatible_when_payment_below_minimum_amount(self):
+        """ Test that the provider is not compatible when the payment amount is less than the minimum
+        amount. """
+        self.provider.minimum_amount = self.amount + 10
+        currency = self.provider.main_currency_id.id
+
+        compatible_providers = self.env['payment.provider'].sudo()._get_compatible_providers(
+            self.company.id, self.partner.id, self.amount, currency_id=currency
+        )
+        self.assertNotIn(self.provider, compatible_providers,)
+
     def test_provider_compatible_with_available_currencies(self):
         """ Test that the provider is compatible with its available currencies. """
         compatible_providers = self.provider._get_compatible_providers(
@@ -361,7 +372,7 @@ class TestPaymentProvider(PaymentCommon):
              },
             exceeding_max_provider: {
                 'available': False,
-                'reason': REPORT_REASONS_MAPPING['exceed_max_amount'],
+                'reason': REPORT_REASONS_MAPPING['exceed_min_or_max_amount'],
             },
             invalid_currency_provider: {
                 'available': False,
