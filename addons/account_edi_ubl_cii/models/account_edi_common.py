@@ -508,14 +508,29 @@ class AccountEdiCommon(models.AbstractModel):
             })
         return partner, logs
 
+<<<<<<< 7ebf16ffe204489c90ff3375cd4478c44e3bfb4b
     def _import_partner_bank(self, invoice, bank_details):
         """ Retrieve the bank account, if no matching bank account is found, create it """
         # clear the context, because creation of partner when importing should not depend on the context default values
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+    def _import_retrieve_and_fill_partner_bank_details(self, invoice, bank_details):
+        """ Retrieve the bank account, if no matching bank account is found, create it
+        """
+=======
+    def _import_retrieve_and_fill_partner_bank_details(self, invoice, bank_details):
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         bank_details = list(set(map(sanitize_account_number, bank_details)))
         body = _("The following bank account numbers got retrieved during the import : %s", ", ".join(bank_details))
         invoice.with_context(no_new_invoice=True).message_post(body=body)
 
+<<<<<<< 7ebf16ffe204489c90ff3375cd4478c44e3bfb4b
     def _import_document_allowance_charges(self, tree, record, tax_type, qty_factor=1):
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+    def _import_fill_invoice_allowance_charge(self, tree, invoice, qty_factor):
+
+=======
+    def _import_fill_invoice_allowance_charge(self, tree, invoice, qty_factor):
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         logs = []
         xpaths = self._get_document_allowance_charge_xpaths()
         line_vals = []
