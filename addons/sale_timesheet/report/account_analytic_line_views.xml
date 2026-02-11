@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_analytic_line_inherit_sale_timesheet_pivot" model="ir.ui.view">
+        <field name="name">account.analytic.margins.pivot</field>
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="project_account.view_account_analytic_line_inherit_project_account_pivot"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='account_id']" position="after">
+                <field name="timesheet_invoice_type" type="col"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
