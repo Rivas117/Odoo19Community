@@ -70,6 +70,7 @@ class TestUi(TestPointOfSaleHttpCommon, OnlinePaymentCommon):
             'journal_id': cls.cash_journal.id,
             'receivable_account_id': cls.receivable_cash_account.id,
             'company_id': cls.company.id,
+            'sequence': 1,
         })
         # End of code inspired by addons/point_of_sale/tests/common.py
 
@@ -86,6 +87,7 @@ class TestUi(TestPointOfSaleHttpCommon, OnlinePaymentCommon):
             'name': 'Online payment',
             'is_online_payment': True,
             'online_payment_provider_ids': [Command.set([cls.payment_provider.id])],
+            'sequence': 3,
         })
 
         cls.sales_journal = cls.env['account.journal'].create({
@@ -336,6 +338,14 @@ class TestUi(TestPointOfSaleHttpCommon, OnlinePaymentCommon):
         self.assertEqual(order.partner_id.name, "A simple PoS man!", "The selected customer was not kept after adding an online payment.")
         self.assertEqual(order.state, "draft", "The order should still be in draft state.")
         self.assertEqual(len(order.payment_ids), 0, "There should be no payment line in the order.")
+
+    def test_payment_method_sequence(self):
+        _, payment_method_ids = self.pos_config._create_journal_and_payment_methods()
+        self.pos_config.payment_method_ids = [Command.set(payment_method_ids)]
+        methods = self.pos_config.payment_method_ids
+        self.assertEqual(methods[0].name, 'Cash')
+        self.assertEqual(methods[1].name, 'Bank')
+        self.assertEqual(methods[2].name, 'Online payment')
 
     @classmethod
     def tearDownClass(cls):

@@ -119,11 +119,13 @@ class CommonPosTest(ValuationReconciliationTestCommon):
             'name': 'Cash',
             'receivable_account_id': self.company_data['default_account_receivable'].id,
             'journal_id': self.company_data['default_journal_cash'].id,
+            'sequence': 1,
         })
         self.bank_payment_method = self.env['pos.payment.method'].create({
             'name': 'Bank',
             'journal_id': self.company_data['default_journal_bank'].id,
             'receivable_account_id': self.company_data['default_account_receivable'].id,
+            'sequence': 2,
         })
         self.credit_payment_method = self.env['pos.payment.method'].create({
             'name': 'Credit',
@@ -476,12 +478,14 @@ class TestPoSCommon(ValuationReconciliationTestCommon):
         else:
             cls.cash_pm1 = cls.env['pos.payment.method'].create({
                 'name': 'Cash',
+                'sequence': 1,
                 'journal_id': cls.company_data['default_journal_cash'].id,
                 'receivable_account_id': cls.pos_receivable_cash.id,
                 'company_id': cls.env.company.id,
             })
         cls.bank_pm1 = cls.env['pos.payment.method'].create({
             'name': 'Bank',
+            'sequence': 2,
             'journal_id': cls.company_data['default_journal_bank'].id,
             'receivable_account_id': cls.pos_receivable_bank.id,
             'outstanding_account_id': cls.outstanding_bank.id,
