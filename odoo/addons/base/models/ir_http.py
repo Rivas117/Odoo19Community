@@ -9,6 +9,7 @@ import os
 import re
 import threading
 import time
+import typing
 import unicodedata
 
 import werkzeug.exceptions
@@ -41,6 +42,7 @@ from odoo.http.session import (
     check,
     CheckIdentityException,
     SessionExpiredException,
+    get_device,
     get_session_max_inactivity,
 )
 from odoo.modules.registry import Registry
@@ -60,6 +62,41 @@ EXTENSION_TO_WEB_MIMETYPES = {
     '.csv': 'text/csv',
     '.html': 'text/html',
 }
+
+
+class AuthRequirements(typing.TypedDict, total=False):
+    logout: bool
+    """True if a full login is required."""
+
+    check_identity: bool
+    """True if an identity check is required."""
+
+    mfa: bool
+    """True if multi-factor authentication is required."""
+
+    first_fa_method: str
+    """
+    Previously used first-factor authentication method.
+    Used to avoid reusing the same method as a second factor.
+    """
+
+    fingerprint_check: bool
+    """
+    True if re-authentication can be fully completed
+    using the device fingerprint alone.
+    """
+
+
+class CheckIdentityResult(typing.TypedDict, total=False):
+    auth_methods: list[str]
+    """
+    List of available authentication methods.
+    Present when no credential is provided, or when an additional
+    authentication factor is required.
+    """
+
+    mfa: bool
+    """True if a second authentication factor is required."""
 
 
 class RequestUID:
@@ -219,17 +256,18 @@ class IrHttp(models.AbstractModel):
     def _get_public_users(cls):
         return [request.env['ir.model.data']._xmlid_to_res_model_res_id('base.public_user')[1]]
 
+    @staticmethod
+    def get_http_authorization_bearer_token(headers):
+        # werkzeug<2.3 doesn't expose `authorization.token` (for bearer authentication)
+        # check header directly
+        header = headers.get("Authorization")
+        if header and (m := re.match(r"^bearer\s+(.+)$", header, re.IGNORECASE)):
+            return m.group(1)
+        return None
+
     @classmethod
     def _auth_method_bearer(cls):
         headers = request.httprequest.headers
-
-        def get_http_authorization_bearer_token():
-            # werkzeug<2.3 doesn't expose `authorization.token` (for bearer authentication)
-            # check header directly
-            header = headers.get("Authorization")
-            if header and (m := re.match(r"^bearer\s+(.+)$", header, re.IGNORECASE)):
-                return m.group(1)
-            return None
 
         def check_sec_headers():
             """Protection against CSRF attacks.
@@ -243,7 +281,7 @@ class IrHttp(models.AbstractModel):
                 and headers.get("Sec-Fetch-User") == "?1"
             )
 
-        if token := get_http_authorization_bearer_token():
+        if token := cls.get_http_authorization_bearer_token(headers):
             # 'rpc' scope does not really exist, we basically require a global key (scope NULL)
             uid = request.env['res.users.apikeys']._check_credentials(scope='rpc', key=token)
             if not uid:
@@ -305,7 +343,11 @@ class IrHttp(models.AbstractModel):
             _logger.warning("Exception during request Authentication.", exc_info=True)
             raise AccessDenied()
 
-        if auth == 'user' and request.session.uid is not None and (must_check_identity := cls._must_check_identity()):
+        if (
+            auth == 'user'
+            and request.session.uid is not None
+            and (must_check_identity := cls._must_check_identity())
+        ):
             if must_check_identity.get('logout'):
                 raise SessionExpiredException(f'User {request.session.uid} needs to login again')
             if must_check_identity.get('check_identity') and extra.get('check_identity', True):
@@ -479,20 +521,26 @@ class IrHttp(models.AbstractModel):
         return
 
     @classmethod
-    def _must_check_identity(cls):
-        """
-        Determine whether the current user session requires identity confirmation.
-        :return: A dictionary describing the re-authentication requirement.
-        Possible keys:
-        - `logout` [bool]: True if a full login is required
-        - `check_identity` [bool]: True if an identity check is required
-        - `mfa` [bool]: True if multi-factor authentication is required
-        - `1fa_method` [str]: previously used auth method, to avoid reuse as second factor
-        """
-        return {}
+    def _must_check_identity(cls) -> AuthRequirements:
+        """ Determine whether the current user session requires identity confirmation. """
+        device = get_device(request.session, request)
+        if device.get('trusted', False):
+            return {}
+        # If it is not an internal user or the feature is not activated, trust the device
+        must_check_device = request.env['ir.config_parameter'].sudo().get_bool('base.session_check_device')
+        if not request.env.user._is_internal() or not must_check_device:
+            device['trusted'] = True
+            request.session.is_dirty = True
+            return {}
+        # The current request is using an unknown device
+        return {
+            'check_identity': True,
+            'mfa': True,
+            'fingerprint_check': True,
+        }
 
     @classmethod
-    def _check_identity(cls, credential):
+    def _check_identity(cls, credential) -> CheckIdentityResult | None:
         """
         Verify the user's identity using the given credentials.
         Handles both single and multi-factor authentication flows depending on the
@@ -501,27 +549,22 @@ class IrHttp(models.AbstractModel):
         :param dict credential: A dictionary containing authentication data. Must include
             a "type" key (e.g., "password", "totp", "webauthn"). If empty, the method
             returns the list of available authentication methods.
-
-        :return: A dictionary indicating the outcome of the identity check:
-
-            - {"auth_methods": [...]} if no credential is provided,
-            - {"mfa": True, "auth_methods": [...]} if a second factor is required,
-            - None if re-authentication is complete.
-
-        :rtype: dict or None
         """
         user = request.env.user
         auth_methods = user._get_auth_methods()
 
         reauth_requirements = cls._must_check_identity()
-        assert set(reauth_requirements).issubset(('logout', 'check_identity', 'mfa', '1fa_method')), reauth_requirements
-
-        first_fa_method = reauth_requirements.get('1fa_method')
+        first_fa_method = reauth_requirements.get('first_fa_method')
 
         if not credential:
             if first_fa_method in auth_methods:
                 auth_methods.remove(first_fa_method)
-            return {'user_id': user.id, 'login': user.login, 'auth_methods': auth_methods}
+            return {
+                'user_id': user.id,
+                'login': user.login,
+                'auth_methods': auth_methods,
+                'fingerprint_check': reauth_requirements.get('fingerprint_check'),
+            }
 
         auth = user._check_credentials(credential, {"interactive": True})
 
@@ -538,5 +581,9 @@ class IrHttp(models.AbstractModel):
 
         # Use the same key as the one used for the `check_identity` wrapper
         session['identity-check-last'] = time.time()
+        # Mark the current device as trusted
+        device = get_device(session, request)
+        device['trusted'] = True
+        session.is_dirty = True
 
         return None
