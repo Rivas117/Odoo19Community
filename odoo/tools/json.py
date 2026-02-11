@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 from collections.abc import Mapping
 from datetime import date, datetime
-import dataclasses
 import json as json_
 import re
 
