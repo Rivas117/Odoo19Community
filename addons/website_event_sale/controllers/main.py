@@ -75,12 +75,6 @@ class WebsiteEventSaleController(WebsiteEventController):
 
         # we have at least one registration linked to a ticket -> sale mode activate
         if any(info['event_ticket_id'] for info in registrations):
-            if order_sudo.amount_total:
-                request.session['sale_last_order_id'] = order_sudo.id
-                return request.redirect("/shop/checkout")
-            # free tickets -> order with amount = 0: auto-confirm, no checkout
-            elif order_sudo:
-                order_sudo.action_confirm()  # tde notsure: email sending ?
-                request.website.sale_reset()
-
+            request.session['sale_last_order_id'] = order_sudo.id
+            return request.redirect("/shop/checkout")
         return res
