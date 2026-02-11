@@ -726,6 +726,7 @@ registry.category("web_tour.tours").add("test_confirm_coupon_programs_one_by_one
         ].flat(),
 });
 
+<<<<<<< 00b042c264c25d8e2ee4b019915a3f76fc04dc39
 registry.category("web_tour.tours").add("test_order_reward_product_tax_included_included", {
     steps: () =>
         [
@@ -768,6 +769,26 @@ registry.category("web_tour.tours").add("test_specific_reward_product_tax_includ
         ].flat(),
 });
 
+||||||| 311e0dc34c26f91b255223c7452d39af7f2a5053
+=======
+registry.category("web_tour.tours").add("test_loyalty_is_not_processed_for_draft_order", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("AAAA"),
+            ProductScreen.addOrderline("Whiteboard Pen", "1", "100"),
+            PosLoyalty.pointsAwardedAre("100"),
+            PosLoyalty.pointsTotalIs("150"),
+            ProductScreen.saveOrder(),
+            ProductScreen.selectFloatingOrder(0),
+            PosLoyalty.pointsAwardedAre("100"),
+            PosLoyalty.pointsTotalIs("150"),
+        ].flat(),
+});
+
+>>>>>>> cc082985ed5477aa66478766e4242c8a682637a3
 registry.category("web_tour.tours").add("test_race_conditions_update_program", {
     steps: () =>
         [
