@@ -62,6 +62,7 @@ import { getParsedDataFor } from "@website/js/utils";
  * @property { FormOptionPlugin['clearValidationDataset'] } clearValidationDataset
  * @property { FormOptionPlugin['defaultMessage'] } defaultMessage
  * @property { FormOptionPlugin['fetchModels'] } fetchModels
+ * @property { FormOptionPlugin['setAcceptAttribute'] } setAcceptAttribute
  */
 
 const { DateTime } = luxon;
@@ -91,6 +92,7 @@ export class FormOptionPlugin extends Plugin {
         "clearValidationDataset",
         "defaultMessage",
         "fetchModels",
+        "setAcceptAttribute",
     ];
     /** @type {import("plugins").WebsiteResources} */
     resources = {
@@ -181,6 +183,10 @@ export class FormOptionPlugin extends Plugin {
             SetDefaultErrorMessageAction,
             SetRequirementComparatorAction,
             SetMultipleFilesAction,
+            SetCharacterLimitAction,
+            ToggleCharacterLimitAction,
+            SetAllowedFileTypesAction,
+            ToggleRestrictFileTypesAction,
         },
         content_not_editable_selectors: ".s_website_form form",
         content_editable_selectors: [
@@ -843,15 +849,21 @@ export class FormOptionPlugin extends Plugin {
      * @returns {string} The default error message.
      */
     defaultMessage(comparator, condition, between, type) {
+        if (["substring", "!substring", "domain"].includes(comparator)) {
+            condition = JSON.parse(condition)
+                .map(({ requirement_text }) => requirement_text.trim())
+                .filter(Boolean);
+        }
         const textMessages = {
             contains: _t("This field must include keyword %s.", condition),
             "!contains": _t("This field must not include keyword %s.", condition),
-            substring: _t("This field must include keyword %s.", condition),
-            "!substring": _t("This field must not include keyword %s.", condition),
+            substring: _t("This field must contain one of the keyword(s): '%s'", condition),
+            "!substring": _t("This field must not include the keyword(s): '%s'", condition),
             greater: _t("Invalid: field is not greater than %s.", condition),
             less: _t("Invalid: field is not less than %s.", condition),
             "greater or equal": _t("Invalid: field is not greater than or equal to %s.", condition),
             "less or equal": _t("Invalid: field is not less than or equal to %s.", condition),
+            domain: _t("This field must have one of these email domain(s): %s.", condition),
         };
 
         if (condition && textMessages[comparator]) {
@@ -904,6 +916,29 @@ export class FormOptionPlugin extends Plugin {
         }
 
         return _t("An error has occurred, the form has not been sent.");
+    }
+    /**
+     * Set the accept attribute of a file input according to the filetype.
+     * 
+     * @param {HTMLInputElement} inputEl The file input element.
+     * @param {string} filetype The type of files to accept.
+     */
+    setAcceptAttribute(inputEl, allowedFiletypes) {
+        let attributeValue = "";
+        for (const filetype of allowedFiletypes) {
+            if (filetype === "pdf") {
+                attributeValue += ".pdf,";
+            } else if (filetype === "documents") {
+                attributeValue += ".doc, .docx, .xls, .xlsx, .ppt, .pptx, .txt, .pdf,";
+            } else if (filetype === "images") {
+                attributeValue += "image/*,";
+            } else if (filetype === "videos") {
+                attributeValue += "video/*,";
+            } else if (filetype === "audios") {
+                attributeValue += "audio/*,";
+            }
+        }
+        inputEl.setAttribute("accept", attributeValue);
     }
 }
 
@@ -1398,6 +1433,94 @@ export class SetDefaultErrorMessageAction extends BuilderAction {
             between,
             type
         );
+    }
+}
+/**
+ * Toggles the character limit on input fields.
+ * When applied, it sets a max of 100 and min of 0 characters.
+ * When cleaned, it removes both limits.
+ */
+export class ToggleCharacterLimitAction extends BuilderAction {
+    static id = "toggleCharacterLimit";
+    apply({ editingElement: inputEl }) {
+        inputEl.setAttribute("maxlength", 100);
+        inputEl.setAttribute("minlength", 0);
+    }
+    clean({ editingElement: inputEl }) {
+        inputEl.removeAttribute("maxlength");
+        inputEl.removeAttribute("minlength");
+    }
+    isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        return inputEl.hasAttribute("maxlength") && inputEl.hasAttribute("minlength");
+    }
+}
+/**
+ * Toggles the character limit dataset on input fields.
+ * When applied, it sets a max of 100 and min of 0 characters.
+ * When cleaned, it removes both limits.
+ */
+export class SetCharacterLimitAction extends BuilderAction {
+    static id = "setCharacterLimit";
+    apply({ editingElement: inputEl, params: { mainParam: activeValue }, value }) {
+        if (activeValue === "maxChars") {
+            inputEl.setAttribute("maxlength", value);
+        } else if (activeValue === "minChars") {
+            inputEl.setAttribute("minlength", value);
+        }
+    }
+}
+/**
+ * Toggles the restriction of file types on file input fields.
+ * When applied, it sets an empty array as allowed file types.
+ * When cleaned, it removes the restriction on file types.
+ */
+export class ToggleRestrictFileTypesAction extends BuilderAction {
+    static id = "toggleRestrictFileTypes";
+    apply({ editingElement: inputEl }) {
+        inputEl.dataset.allowedFileTypes = "[]";
+    }
+    clean({ editingElement: inputEl }) {
+        delete inputEl.dataset.allowedFileTypes;
+        inputEl.removeAttribute("accept");
+    }
+    isApplied({ editingElement: inputEl }) {
+        return !!inputEl.dataset.allowedFileTypes;
+    }
+}
+/**
+ * Restricts to the allowed file types on file input fields.
+ * When applied, it adds the selected file type to the allowed types.
+ */
+export class SetAllowedFileTypesAction extends BuilderAction {
+    static id = "setAllowedFileTypes";
+    static dependencies = ["websiteFormOption"];
+    apply({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "pdf") {
+            inputEl.dataset.allowedFileTypes = JSON.stringify([activeValue]);
+            this.dependencies.websiteFormOption.setAcceptAttribute(inputEl, [activeValue]);
+        } else {
+            let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+            allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== "pdf");
+            if (!allowedFileTypes.includes(activeValue)) {
+                allowedFileTypes.push(activeValue);
+            }
+            inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+            this.dependencies.websiteFormOption.setAcceptAttribute(inputEl, allowedFileTypes);
+        }
+        
+    }
+    clean({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+        allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== activeValue);
+        inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+        this.dependencies.websiteFormOption.setAcceptAttribute(inputEl, allowedFileTypes);
+    }
+    isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (inputEl.dataset.allowedFileTypes) {
+            const currentValue = JSON.parse(inputEl.dataset.allowedFileTypes);
+            return currentValue.includes(activeValue);
+        }
+        return false;
     }
 }
 
