@@ -248,11 +248,11 @@ export class DropZonePlugin extends Plugin {
      * @param {Array<HTMLElement>} editableAreaEls the editable elements
      * @param {HTMLElement} rootEl the root element in which we can drop
      * @param {String} selector `dropNear` selector
-     * @param {String} excludeParent selector allowing to exclude the siblings
+     * @param {String} excludeNearParent selector allowing to exclude the siblings
      * with a parent matching it.
      * @returns {Array<HTMLElement>}
      */
-    getSelectorSiblings(editableAreaEls, rootEl, { selector, excludeParent = false }) {
+    getSelectorSiblings(editableAreaEls, rootEl, { selector, excludeNearParent = false }) {
         const filterFct = (el) =>
             this.checkSelectors(el, rootEl) &&
             // Do not drop blocks into an image field.
@@ -260,7 +260,7 @@ export class DropZonePlugin extends Plugin {
             !el.matches(".o_not_editable *") &&
             !el.matches(".o_we_no_overlay") &&
             !this.delegateTo("filter_for_sibling_dropzone_predicates", el) &&
-            (excludeParent ? !el.parentNode.matches(excludeParent) : true);
+            (excludeNearParent ? !el.parentNode.matches(excludeNearParent) : true);
 
         const dropAreaEls = [];
         editableAreaEls.forEach((el) => {
