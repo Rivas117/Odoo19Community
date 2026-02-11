@@ -268,9 +268,9 @@ class MigrationCollector:
 
 def upgrade_this(file_manager, log_info, log_error):
 
-    web_files = [
+    all_files = [
         f for f in file_manager
-        if 'addons/web/static/src' in f.path._str
+        if 'static/src' in f.path._str
         and f.path.suffix == '.xml'
         and not any(f.path._str.endswith(p) for p in EXCLUDED_FILES)
     ]
@@ -278,36 +278,36 @@ def upgrade_this(file_manager, log_info, log_error):
     # Step 1: Gather all variables in the web module
     outside_vars = {}  # vars defined under t-call
     inside_vars = {}  # vars defined inside template, eg. using t-set
-    for fileno, file in enumerate(web_files, start=1):
+    for fileno, file in enumerate(all_files, start=1):
         aggregate_vars(file.content, outside_vars, inside_vars)
 
     # Step 2: Add this. to all non local template vars (except those coming from external t-call)
-    for fileno, file in enumerate(web_files, start=1):
+    for fileno, file in enumerate(all_files, start=1):
         try:
             file.content = update_template(file.content, outside_vars)
         except Exception as e:
             log_error(file.path, e)
 
-        file_manager.print_progress(fileno, len(web_files))
+        file_manager.print_progress(fileno, len(all_files))
 
     # Step 3: Modify x-path targetting web files we might have modified above
-    INHERIT_PATTERN = re.compile(r't-inherit=["\']web\..*?["\']')  # Matches t-inherit="web.xxxxx
-    all_files = [
-        f for f in file_manager
-        if 'static/src/' in f.path._str
-        and f.path.suffix == '.xml'
-        and not any(f.path._str.endswith(p) for p in EXCLUDED_FILES)
-    ]
+    # INHERIT_PATTERN = re.compile(r't-inherit=["\']web\..*?["\']')  # Matches t-inherit="web.xxxxx
+    # all_files = [
+    #     f for f in file_manager
+    #     if 'static/src/' in f.path._str
+    #     and f.path.suffix == '.xml'
+    #     and not any(f.path._str.endswith(p) for p in EXCLUDED_FILES)
+    # ]
 
-    for fileno, file in enumerate(all_files, start=1):
-        try:
-            if INHERIT_PATTERN.search(file.content):
-                file.content = replace_x_path_only(file.content, inside_vars)
+    # for fileno, file in enumerate(all_files, start=1):
+    #     try:
+    #         if INHERIT_PATTERN.search(file.content):
+    #             file.content = replace_x_path_only(file.content, inside_vars)
 
-        except Exception as e:
-            log_error(file.path, e)
+    #     except Exception as e:
+    #         log_error(file.path, e)
 
-        file_manager.print_progress(fileno, len(web_files))
+    #     file_manager.print_progress(fileno, len(web_files))
 
 
 def upgrade(file_manager) -> str:
