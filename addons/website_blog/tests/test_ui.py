@@ -2,6 +2,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import odoo.tests
+from odoo.addons.http_routing.tests.common import MockRequest
+from odoo.addons.website_blog.controllers.main import WebsiteBlog
 from odoo.addons.website_blog.tests.common import TestWebsiteBlogCommon
 from datetime import datetime
 
@@ -144,3 +146,31 @@ class TestWebsiteBlogUi(odoo.tests.HttpCase, TestWebsiteBlogCommon):
 
     def test_blog_posts_dynamic_snippet_options(self):
         self.start_tour(self.env['website'].get_client_action_url('/'), 'blog_posts_dynamic_snippet_options', login='admin')
+
+    def test_next_article(self):
+        Blog = self.env['blog.blog'].create({'name': "Blog Test"})
+        [Post1, Post2, Post3, Post4] = self.env['blog.post'].create([
+            {'name': "Post Test 1", 'blog_id': Blog.id, 'is_published': True},
+            {'name': "Post Test 2", 'blog_id': Blog.id, 'is_published': True},
+            {'name': "Post Test 3", 'blog_id': Blog.id, 'is_published': False},
+            {'name': "Post Test 4", 'blog_id': Blog.id, 'is_published': True},
+        ])
+        Post4.recommended_next_post_id = Post3
+
+        def render_function(expected_post):
+            def render(_, values, *args, **kwargs):
+                next_post = values.get("next_post")
+                self.assertTrue(next_post)
+                self.assertEqual(next_post, expected_post)
+            return render
+
+        website = self.env.ref("website.default_website")
+
+        for env, current_post, expected_post in [
+            (self.env, Post1, Post4),
+            (self.env(user=self.env.ref("base.public_user")), Post4, Post2),
+        ]:
+            with MockRequest(env, website=website) as mock_request:
+                mock_request.session.touch = lambda: None
+                mock_request.render = render_function(expected_post)
+                WebsiteBlog().blog_post(Blog, current_post)
