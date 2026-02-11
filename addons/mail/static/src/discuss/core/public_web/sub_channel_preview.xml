@@ -7,15 +7,21 @@
                 <div class="d-flex w-100 align-items-baseline">
                     <span class="o-fw-600 text-truncate small" t-esc="props.channel.displayName"/>
                     <span class="flex-grow-1"/>
-                    <span t-if="message" class="flex-shrink-0 fw-normal text-muted smaller ms-1" t-att-class="{'o-me-0_5 o-xsmaller': env.inMessage}" t-esc="message.dateSimple"/>
-                </div>
-                <div t-if="message" class="o-mail-SubChannelPreview-lastMessage text-muted fw-normal smaller overflow-hidden d-flex align-items-center bg-inherit">
-                    <img class="rounded object-fit-cover" t-att-src="message.author.avatarUrl" t-att-title="message.authorName" alt="Avatar" style="width: 20px; height: 20px;"/>
-                    <span class="ms-1 fw-bold flex-shrink-0">
-                        <t t-if="message.isSelfAuthored">You</t>
-                        <t t-else="" t-esc="message.authorName"/>:
+                    <span class="flex-shrink-0 fw-normal text-muted smaller ms-1" t-att-class="{'o-me-0_5 o-xsmaller': env.inMessage}">
+                        <t t-if="message" t-out="message.dateSimple"/>
+                        <t t-else="" t-out="props.channel.createDateSimple"/>
                     </span>
-                    <span class="text-truncate ms-1" t-out="message.bodyPreview"/>
+                </div>
+                <div class="o-mail-SubChannelPreview-lastMessage text-muted fw-normal smaller overflow-hidden d-flex align-items-center bg-inherit">
+                    <t t-if="message">
+                        <img class="rounded object-fit-cover" t-att-src="message.author.avatarUrl" t-att-title="message.authorName" alt="Avatar" style="width: 20px; height: 20px;"/>
+                        <span class="ms-1 fw-bold flex-shrink-0">
+                            <t t-if="message.isSelfAuthored">You</t>
+                            <t t-else="" t-esc="message.authorName"/>:
+                        </span>
+                        <span class="text-truncate ms-1" t-out="message.bodyPreview"/>
+                    </t>
+                    <span t-else="" class="text-truncate ms-1" t-out="startedByText"/>
                     <span class="flex-grow-1"/>
                     <AvatarStack t-if="!env.inMessage" containerClass="'ms-1'" personas="props.channel.channel_member_ids.map((m) => m.persona)" size="22" spacing="10" total="props.channel.member_count"/>
                     <span t-elif="props.channel.message_count" class="text-primary smaller flex-shrink-0 d-flex fw-bold align-items-center ms-1">
