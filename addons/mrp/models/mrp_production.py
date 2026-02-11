@@ -479,11 +479,11 @@ class MrpProduction(models.Model):
         for production in self:
             production.duration = sum(production.workorder_ids.mapped('duration'))
 
-    @api.depends("workorder_ids.date_start", "workorder_ids.date_finished", "date_start")
+    @api.depends("workorder_ids.is_planned")
     def _compute_is_planned(self):
         for production in self:
             if production.workorder_ids:
-                production.is_planned = all(wo.date_start and wo.date_finished for wo in production.workorder_ids if wo.state != 'cancel')
+                production.is_planned = all(wo.is_planned for wo in production.workorder_ids if wo.state != 'cancel')
             else:
                 production.is_planned = False
 
@@ -1700,9 +1700,7 @@ class MrpProduction(models.Model):
         self._link_workorders_and_moves()
 
         # Plan workorders starting from final ones (those with no dependent workorders)
-        final_workorders = self.workorder_ids.filtered(lambda wo: not wo.needed_by_workorder_ids)
-        for workorder in final_workorders:
-            workorder._plan_workorder(replan)
+        self.workorder_ids.filtered(lambda wo: not wo.needed_by_workorder_ids)._plan_workorders(from_date=self.date_start)
 
         workorders = self.workorder_ids.filtered(lambda w: w.state not in ['cancel'])
         if not workorders:
