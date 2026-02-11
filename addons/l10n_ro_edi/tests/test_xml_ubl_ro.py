@@ -157,6 +157,7 @@ class TestUBLRO(TestUBLCommon):
 
         cls.env['res.partner.bank'].create({
             'partner_id': cls.company_data['company'].partner_id.id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'account_number': 'RO98RNCB1234567890123456',
             'bank_name': 'Banca Trimitere EDI Global',
             'country_id': cls.env.ref('base.ro').id,
@@ -164,6 +165,12 @@ class TestUBLRO(TestUBLCommon):
             'city': 'Cluj-Napoca',
             'zip': '400000',
             'street': 'Strada Global EDI Test',
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'acc_number': 'RO98RNCB1234567890123456',
+=======
+            'acc_number': 'RO98RNCB1234567890123456',
+            'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         })
 
         cls.partner_a = cls.env['res.partner'].create({
@@ -175,7 +182,13 @@ class TestUBLRO(TestUBLCommon):
             'vat': 'RO1234567897',
             'phone': '+40 123 456 780',
             'street': "Rolling Roast, 88",
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': 'RO98RNCB1234567890123456'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': 'RO98RNCB1234567890123456'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': 'RO98RNCB1234567890123456', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_a',
             'invoice_edi_format': 'ciusro',
         })

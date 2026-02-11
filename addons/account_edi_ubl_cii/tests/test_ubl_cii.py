@@ -127,7 +127,14 @@ class TestAccountEdiUblCii(TestUblCiiCommon, HttpCase):
         company.partner_id.bank_ids = [Command.create({
             'account_number': '999999',
             'partner_id': company.partner_id.id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'holder_name': 'The Chosen One'
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'acc_holder_name': 'The Chosen One'
+=======
+            'acc_holder_name': 'The Chosen One',
+            'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         })]
 
         for ubl_cii_format in ['facturx', 'ubl_bis3']:
@@ -563,6 +570,7 @@ class TestAccountEdiUblCii(TestUblCiiCommon, HttpCase):
                 'bank_name': 'ING',
                 'bank_bic': 'BBRUBEBB',
                 'company_id': self.env.company.id,
+                'allow_out_payment': True,
             })
         invoice = self.env['account.move'].create({
             'partner_id': self.partner_a.id,
@@ -585,8 +593,19 @@ class TestAccountEdiUblCii(TestUblCiiCommon, HttpCase):
             company = self.env.company
             company.sdd_creditor_identifier = 'BE30ZZZ300D000000042'
             company_bank_journal = self.company_data['default_journal_bank']
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             company_bank_journal.bank_account_number = 'CH9300762011623852957'
             self.partner_a.country_id = self.env.ref('base.nl').id
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            company_bank_journal.bank_acc_number = 'CH9300762011623852957'
+            company_bank_journal.bank_account_id.bank_id = bank_ing
+=======
+            company_bank_journal.bank_acc_number = 'CH9300762011623852957'
+            company_bank_journal.bank_account_id.write({
+                'bank_id': bank_ing.id,
+                'allow_out_payment': True,
+            })
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
 
             mandate = self.env['sdd.mandate'].create({
                 'name': 'mandate ' + (self.partner_a.name or ''),
@@ -661,7 +680,13 @@ class TestAccountEdiUblCii(TestUblCiiCommon, HttpCase):
         partner = self.partner_a
         partner.peppol_endpoint = '00000000001020304050'
         partner.country_id = self.env.ref('base.nl').id
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
         partner.bank_ids = [Command.create({'account_number': "0123456789"})]
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+        partner.bank_ids = [Command.create({'acc_number': "0123456789"})]
+=======
+        partner.bank_ids = [Command.create({'acc_number': "0123456789", 'allow_out_payment': True})]
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         invoice = self.env['account.move'].create({
             'partner_id': partner.id,
             'move_type': 'out_invoice',

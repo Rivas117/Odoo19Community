@@ -20,7 +20,13 @@ class TestUBLAU(TestUBLCommon):
             'phone': '+31 180 6 225789',
             'email': 'info@outlook.au',
             'country_id': cls.env.ref('base.au').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': '000099998B57'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': '000099998B57'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': '000099998B57', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_1',
             'invoice_edi_format': 'ubl_a_nz',
         })
@@ -32,7 +38,13 @@ class TestUBLAU(TestUBLCommon):
             'city': "Canberra",
             'vat': '53 930 548 027',
             'country_id': cls.env.ref('base.au').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': '93999574162167'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': '93999574162167'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': '93999574162167', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_2',
             'invoice_edi_format': 'ubl_a_nz',
         })

@@ -25,7 +25,13 @@ class TestUBLBE(TestUBLCommon, TestAccountMoveSendCommon):
             'city': "Ramillies",
             'vat': 'BE0202239951',
             'country_id': cls.env.ref('base.be').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': 'BE15001559627230'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': 'BE15001559627230'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': 'BE15001559627230', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_1',
             'invoice_edi_format': 'ubl_bis3',
         })
@@ -38,7 +44,13 @@ class TestUBLBE(TestUBLCommon, TestAccountMoveSendCommon):
             'city': "Ramillies",
             'vat': 'BE0477472701',
             'country_id': cls.env.ref('base.be').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': 'BE90735788866632'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': 'BE90735788866632'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': 'BE90735788866632', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_2',
             'invoice_edi_format': 'ubl_bis3',
         })
@@ -289,6 +301,7 @@ class TestUBLBE(TestUBLCommon, TestAccountMoveSendCommon):
         acc_bank = self.env['res.partner.bank'].create({
             'account_number': 'BE15001559627231',
             'partner_id': self.company_data['company'].partner_id.id,
+            'allow_out_payment': True,
         })
 
         invoice = self._generate_move(

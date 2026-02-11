@@ -26,7 +26,14 @@ class TestUBLDKOIOUBL21(TestUBLCommon, TestAccountMoveSendCommon):
         })
         cls.env['res.partner.bank'].create({
             'partner_id': cls.company_data['company'].partner_id.id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418:addons/l10n_dk/tests/test_xml_oioubl_21.py
             'account_number': 'DK5000400440116243',
+||||||| f772c3f97b9830c91a01a787f43e487f75380583:addons/l10n_dk_oioubl/tests/test_xml_oioubl_dk.py
+            'acc_number': 'DK5000400440116243',
+=======
+            'acc_number': 'DK5000400440116243',
+            'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6:addons/l10n_dk_oioubl/tests/test_xml_oioubl_dk.py
         })
 
         cls.company_data['company'].partner_id.update({
