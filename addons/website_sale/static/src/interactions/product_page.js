@@ -28,6 +28,7 @@ export class ProductPage extends Interaction {
     };
 
     start() {
+        this.hasAvailableUoms = this.el.dataset.hasAvailableUoms;
         this._applySearchParams();
         this._triggerVariantChange(this.el);
         this._startZoom();
@@ -624,7 +625,7 @@ export class ProductPage extends Interaction {
             comparePrice.classList.toggle('d-none', combination.has_discounted_price);
         }
 
-        this._toggleDisable(parent, isCombinationPossible);
+        this._toggleDisable(parent, isCombinationPossible && this.hasAvailableUoms);
 
         // Only update the images and tags if the product has changed.
         if (!combination.no_product_change) {
