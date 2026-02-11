@@ -62,6 +62,14 @@ class AccountTaxGroup(models.Model):
     )
     pos_receipt_label = fields.Char(string='PoS receipt label')
 
+    @api.constrains('tax_payable_account_id', 'tax_receivable_account_id')
+    def _constrains_payable_receivable_account(self):
+        for tax_group in self:
+            if tax_group.tax_payable_account_id.account_type != 'liability_payable' or tax_group.tax_receivable_account_id.account_type != 'asset_receivable':
+                raise UserError(self.env._("You must select a payable account for 'Tax Payable Account' and a receivable account for 'Tax Receivable Account'."))
+            if not (tax_group.tax_payable_account_id.non_trade and tax_group.tax_receivable_account_id.non_trade):
+                raise UserError(self.env._("You must use non-trade accounts for tax groups."))
+
     @api.depends('company_id')
     def _compute_country_id(self):
         for group in self:
