@@ -455,6 +455,20 @@ def update_template(content: str, vars):
     result = update_etree(content, callback)
     return result
 
+def replace_x_path_only(content: str):
+    def fix_xpath(root: etree._ElementTree):
+        for node in root.xpath("//*[@t-inherit]"):
+            attr = node.get("t-inherit")
+            if attr.startswith("web."):
+                for xp in node.xpath(".//xpath[@expr]"):
+                    expr = xp.get("expr")
+                    if expr:
+                        print(expr)
+                        xp.set("expr", process_xpath_expr(expr, {}))
+        return
+    result = update_etree(content, fix_xpath)
+    return result
+
 
 def _aggregate_vars(root: etree._ElementTree, vars):
     # Find all nodes with t-call="sometemplate"
@@ -1162,6 +1176,52 @@ tests = [
     },
 ]
 
+test_xpath = [
+    {
+        "name": "x path only replace",
+        "content": """
+<templates id="template" xml:space="preserve">
+    <t t-name="account_accountant.AttachmentPreviewListView" t-inherit="web.ListView">
+        <xpath expr="//div[@t-ref='root']" position="attributes" type="add">
+            <attribute name="class" add="o_move_line_list_view" separator=" "/>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="attributes">
+            <attribute name="setSelectedRecord.bind">this.setSelectedRecord</attribute>
+        </xpath>
+        <xpath expr="//Layout" position="inside">
+            <t t-call="account_accountant.AttachmentPreview"/>
+        </xpath>
+    </t>
+    <t t-name="account_accountant.BankRecoKanbanController" t-inherit="crm.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="attributes">
+            <attribute name="className">'o_bank_reconciliation_container d-flex'</attribute>
+        </xpath>
+    </t>
+</templates>
+        """,
+        "expected": """
+<templates id="template" xml:space="preserve">
+    <t t-name="account_accountant.AttachmentPreviewListView" t-inherit="web.ListView">
+        <xpath expr="//div[@t-ref='root']" position="attributes" type="add">
+            <attribute name="class" add="o_move_line_list_view" separator=" "/>
+        </xpath>
+        <xpath expr="//t[@t-component='this.props.Renderer']" position="attributes">
+            <attribute name="setSelectedRecord.bind">this.setSelectedRecord</attribute>
+        </xpath>
+        <xpath expr="//Layout" position="inside">
+            <t t-call="account_accountant.AttachmentPreview"/>
+        </xpath>
+    </t>
+    <t t-name="account_accountant.BankRecoKanbanController" t-inherit="crm.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer']" position="attributes">
+            <attribute name="className">'o_bank_reconciliation_container d-flex'</attribute>
+        </xpath>
+    </t>
+</templates>
+        """
+    },
+]
+
 WHITELIST = [
     # "dynamic t-call"
     # "simple t-set"
@@ -1177,6 +1237,23 @@ if __name__ == "__main__":
             continue  # skip tests not in whitelist
         content = test["content"]
         output = update_template(content, {})
+        name = test.get("name")
+        if test["expected"] != output:
+            fail += 1
+            print(f"{name}: fail")
+            print("Expected:")
+            print(test["expected"])
+            print("Output:")
+            print(output)
+        else:
+            success += 1
+
+    for test in test_xpath:
+        name = test.get("name")
+        if WHITELIST and name not in WHITELIST:
+            continue  # skip tests not in whitelist
+        content = test["content"]
+        output = replace_x_path_only(content)
         name = test.get("name")
         if test["expected"] != output:
             fail += 1
