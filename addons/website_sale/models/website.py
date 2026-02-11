@@ -116,6 +116,10 @@ class Website(models.Model):
         compute='_compute_send_abandoned_cart_email_activation_time',
         store=True,
     )
+    send_order_rating_emails = fields.Boolean(
+        string="Request ratings",
+        default=False,
+    )
     shop_page_container = fields.Selection(
         selection=[
             ('regular', "Regular"),

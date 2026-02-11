@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
 
@@ -50,6 +50,7 @@ class SaleOrder(models.Model):
     is_unfulfilled = fields.Boolean(
         string="Unfulfilled Orders", search='_search_is_unfulfilled', store=False
     )
+    rating_email_sent = fields.Boolean(string="Rating email already sent")
 
     #=== COMPUTE METHODS ===#
 
@@ -871,6 +872,40 @@ class SaleOrder(models.Model):
             ('website_published', '=', True),
             *self.env['delivery.carrier']._check_company_domain(self.company_id),
         ]).filtered(lambda carrier: carrier._is_available_for_order(self))
+
+    @api.model
+    def _cron_send_order_rating_emails(self):
+        """Send rating request emails to customers a few days after order."""
+        websites = self.env['website'].search([('send_order_rating_emails', '=', True)])
+        for website in websites:
+            days = max(0, self.env['ir.config_parameter'].sudo().get_int(
+                'website_sale.rating_email_delay'
+            ))
+            date_limit = fields.Datetime.now() - timedelta(days=days)
+            rating_orders = self.search([
+                ('state', '=', 'sale'),
+                ('date_order', '<=', date_limit.replace(hour=23, minute=59, second=59)),
+                ('website_id', '!=', False),
+                ('rating_email_sent', '=', False),
+            ])
+
+            mail_template = self._get_rating_request_template()
+
+            if mail_template:
+                for order in rating_orders:
+                    mail_template.send_mail(order.id)
+
+                rating_orders.rating_email_sent = True
+
+    def _get_rating_request_template(self):
+        rating_email_template_id = self.env['ir.config_parameter'].sudo().get_int(
+            'website_sale.rating_email_template_id'
+        )
+        rating_email_template = self.env['mail.template'].browse(rating_email_template_id).exists()
+        if rating_email_template:
+            return rating_email_template
+
+        return self.env.ref('website_sale.mail_template_sale_order_rating', raise_if_not_found=False)
 
     #=== TOOLING ===#
 
