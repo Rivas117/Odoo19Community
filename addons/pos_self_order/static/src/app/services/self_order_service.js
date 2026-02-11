@@ -649,15 +649,15 @@ export class SelfOrder extends Reactive {
             const tableIdentifier = this.router.getTableIdentifier([]);
             let uuid = this.selectedOrderUuid;
             this.currentOrder.recomputeOrderData();
-            if (this.shouldUpdateLastOrderChange()) {
-                this.currentOrder.updateLastOrderChange();
-            }
             const data = await rpc(
                 `/pos-self-order/process-order/${this.config.self_ordering_mode}`,
                 {
                     order: this.currentOrder.serializeForORM(),
                     access_token: this.access_token,
                     table_identifier: this.currentOrder?.table_id?.identifier || tableIdentifier,
+                    preparation_change: this.shouldUpdateLastOrderChange()
+                        ? this.currentOrder.getLastOrderPreparationChange()
+                        : false,
                 }
             );
             const result = this.models.connectNewData(data);
