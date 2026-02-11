@@ -23,7 +23,13 @@ class TestUBLDE(TestUBLCommon):
             'phone': '+49 180 6 225789',
             'email': 'info@legoland.de',
             'country_id': cls.env.ref('base.de').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': 'DE48500105176424548921'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': 'DE48500105176424548921'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': 'DE48500105176424548921', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_1',
             'invoice_edi_format': 'xrechnung',
         })
@@ -35,7 +41,13 @@ class TestUBLDE(TestUBLCommon):
             'city': "Rust",
             'vat': 'DE186775212',
             'country_id': cls.env.ref('base.de').id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_ids': [(0, 0, {'account_number': 'DE50500105175653254743'})],
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_ids': [(0, 0, {'acc_number': 'DE50500105175653254743'})],
+=======
+            'bank_ids': [(0, 0, {'acc_number': 'DE50500105175653254743', 'allow_out_payment': True})],
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
             'ref': 'ref_partner_2',
             'invoice_edi_format': 'xrechnung',
         })
@@ -258,6 +270,7 @@ class TestUBLDE(TestUBLCommon):
         acc_bank = self.env['res.partner.bank'].create({
             'account_number': 'BE15001559627232',
             'partner_id': self.company_data['company'].partner_id.id,
+            'allow_out_payment': True,
         })
 
         invoice = self._generate_move(
@@ -308,6 +321,7 @@ class TestUBLDE(TestUBLCommon):
         acc_bank = self.env['res.partner.bank'].create({
             'account_number': 'DE15001559627232',
             'partner_id': partner.id,
+            'allow_out_payment': True,
         })
 
         invoice = self._generate_move(

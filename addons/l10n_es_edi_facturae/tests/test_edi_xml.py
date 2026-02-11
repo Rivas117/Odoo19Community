@@ -45,8 +45,17 @@ class TestEdiFacturaeXmls(AccountTestInvoicingCommon):
         cls.env['res.partner.bank'].create({
             'account_number': 'ES9121000418450200051332',
             'partner_id': cls.company_data['company'].partner_id.id,
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
             'bank_name': 'CAIXABANK',
             'bank_bic': 'CAIXESBBXXX',
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+            'bank_id': cls.caixabank.id,
+            'acc_type': 'iban',
+=======
+            'bank_id': cls.caixabank.id,
+            'acc_type': 'iban',
+            'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
         })
 
         # ==== Business ====

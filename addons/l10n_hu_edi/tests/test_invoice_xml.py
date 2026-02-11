@@ -17,21 +17,37 @@ class L10nHuEdiTestInvoiceXml(L10nHuEdiTestCommon):
 
             cls.company_data['company'].write({
                 'bank_ids': [Command.create({
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
                     'account_number': 'HU0123456789',
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+                    'acc_number': 'HU0123456789',
+=======
+                    'acc_number': 'HU0123456789',
+                    'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
                 })]
             })
             cls.partner_company.write({
                 'bank_ids': [Command.create({
+<<<<<<< eac39a0d0ced902e3249d35321c237c6a051c418
                     'account_number': 'HU6666666666',
+||||||| f772c3f97b9830c91a01a787f43e487f75380583
+                    'acc_number': 'HU6666666666',
+=======
+                    'acc_number': 'HU6666666666',
+                    'allow_out_payment': True,
+>>>>>>> d1674a6017deb2e0e8d51283fdfc5d208f59b1d6
                 })]
             })
             cls.bank_company = cls.env['res.partner.bank'].create({
                 'account_number': 'HU7357735773',
                 'partner_id': cls.company_data['company'].partner_id.id,
+                'allow_out_payment': True,
             })
             cls.bank_partner = cls.env['res.partner.bank'].create({
                 'account_number': 'HU9487189480',
                 'partner_id': cls.partner_company.id,
+                'allow_out_payment': True,
             })
 
     def test_invoice_and_credit_note(self):
