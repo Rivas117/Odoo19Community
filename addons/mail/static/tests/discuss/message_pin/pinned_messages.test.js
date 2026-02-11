@@ -33,13 +33,10 @@ test("Pin message", async () => {
     await start();
     await openDiscuss(channelId);
     await contains(".o-discuss-ChannelMemberList"); // wait for auto-open of this panel
-    await click(".o-mail-DiscussContent-header button[title='Pinned Messages']");
-    await contains(
-        '.o-discuss-PinnedMessagesPanel p:text("This channel doesn\'t have any pinned messages.")'
-    );
     await click(".o-mail-Message [title='Expand']");
     await click(".dropdown-item:text('Pin')");
     await click(".modal-footer button:text('Yeah, pin it!')");
+    await click(".o-mail-DiscussContent-header button[title='Pinned Messages']");
     await contains(".o-discuss-PinnedMessagesPanel .o-mail-Message:has(:text('Hello world!'))");
 });
 

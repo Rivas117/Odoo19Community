@@ -255,6 +255,10 @@ export class Thread extends Component {
         return this.props.thread.channel;
     }
 
+    get isNewMeeting() {
+        return Boolean(this.store.rtc.channel.default_display_mode === "video_full_screen");
+    }
+
     computeJumpPresentPosition() {
         if (!this.viewportEl || !this.jumpPresentRef.el) {
             return;
