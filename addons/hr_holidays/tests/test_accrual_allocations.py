@@ -66,19 +66,48 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
             })],
         })
 
+        first_level = Command.create({
+            'start_count': 0,
+            'added_value_type': 'day',
+            'added_value': 2,
+            'frequency': 'monthly',
+            'first_day': 15,
+            'action_with_unused_accruals': 'all',
+        })
+        second_level = Command.create({
+            'start_count': 12,
+            'start_type': 'month',
+            'added_value_type': 'day',
+            'added_value': 3,
+            'frequency': 'monthly',
+            'first_day': 15,
+            'action_with_unused_accruals': 'all',
+        })
+
         cls.accrual_plan_monthly_end_carryover_year_start = cls.env['hr.leave.accrual.plan'].create({
             'name': 'Accrual Plan For Test',
             'is_based_on_worked_time': False,
             'accrued_gain_time': 'end',
             'carryover_date': 'year_start',
-            'level_ids': [Command.create({
-                'start_count': 0,
-                'added_value_type': 'day',
-                'added_value': 2,
-                'frequency': 'monthly',
-                'first_day': 15,
-                'action_with_unused_accruals': 'all',
-            })],
+            'level_ids': [first_level],
+        })
+
+        cls.accrual_plan_monthly_end_carryover_year_start_2_lvls = cls.env['hr.leave.accrual.plan'].create({
+            'name': 'Accrual Plan For Test',
+            'is_based_on_worked_time': False,
+            'accrued_gain_time': 'end',
+            'carryover_date': 'year_start',
+            'transition_mode': 'immediately',
+            'level_ids': [first_level, second_level],
+        })
+
+        cls.accrual_plan_monthly_start_carryover_year_start_2_lvls = cls.env['hr.leave.accrual.plan'].create({
+            'name': 'Accrual Plan For Test',
+            'is_based_on_worked_time': False,
+            'accrued_gain_time': 'start',
+            'carryover_date': 'year_start',
+            'transition_mode': 'immediately',
+            'level_ids': [first_level, second_level],
         })
 
     def setAllocationCreateDate(self, allocation_id, date):
@@ -3119,7 +3148,7 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
     def test_carryover_no_extra_accrual(self):
         """ Assert that no accrual happens on carryover date
             Using a one level accrual plan which :
-            - Adds 2 days every month on the 15th of the month
+            - Adds 2 days at the end of every month on the 15th of the month
             - Has carryover at the start of the year
         """
         with freeze_time('2025-12-01'):
@@ -3137,5 +3166,73 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
         ]
         for test_date, expected_days in assertions:
             with freeze_time(test_date):
+                allocation._update_accrual()
+                self.assert_virtual_leaves_equal(self.leave_type_day, expected_days, self.employee_emp, test_date, 2)
+
+    def test_carryover_no_extra_accrual_end_multi_level(self):
+        """ Assert that no accrual happens on carryover date when the carryover is the last event before the carryover date
+            Using a two levels accrual plan which :
+            - Adds 2 days at the end of every month on the 15th of the month
+            - Has carryover at the start of the year
+            - Has a second level that adds 3 days on the 15th of the month and starting after 11 months
+        """
+        with freeze_time('2025-12-16'):
+            accrual_plan = self.accrual_plan_monthly_end_carryover_year_start_2_lvls
+            allocation = self._create_test_allocation(self.leave_type_day, '2025-12-16', self.employee_emp, accrual_plan)
+            allocation.action_validate()
+
+        assertions = [
+            # Beginning of the accrual: 0 days
+            ('2025-12-16', expected_leaves := 0),
+            # Carryover date, nothing happens
+            ('2026-01-01', expected_leaves),
+            # Monthly accrual keeps going
+            ('2026-01-15', expected_leaves := 30 / 31 * 2),
+            # Last accrual before level transition
+            ('2026-12-15', expected_leaves := expected_leaves + 11 * 2),
+            # Level transition: accrual happens
+            ('2026-12-16', expected_leaves := expected_leaves + 1 / 31 * 2),
+            # Carryover: nothing happens
+            ('2027-01-01', expected_leaves),
+            # Monthly accrual keeps going for the second level
+            ('2027-01-15', expected_leaves := expected_leaves + 30 / 31 * 3),
+        ]
+        for test_date, expected_days in assertions:
+            with freeze_time(test_date):
+                allocation._update_accrual()
+                self.assert_virtual_leaves_equal(self.leave_type_day, expected_days, self.employee_emp, test_date, 2)
+
+    def test_carryover_no_extra_accrual_start_multi_level(self):
+        """ Assert that no accrual happens on carryover date when the carryover is the last event before the carryover date
+            Using a two levels accrual plan which :
+            - Adds 2 days at the start of every month on the 15th of the month
+            - Has carryover at the start of the year
+            - Has a second level that adds 3 days on the 15th of the month and starting after 11 months
+        """
+        with freeze_time('2025-12-16'):
+            accrual_plan = self.accrual_plan_monthly_start_carryover_year_start_2_lvls
+            allocation = self._create_test_allocation(self.leave_type_day, '2025-12-16', self.employee_emp, accrual_plan)
+            allocation.action_validate()
+
+        assertions = [
+            # Beginning of the accrual: 0 days
+            ('2025-12-16', expected_leaves := 30 / 31 * 2),
+            # Carryover date, nothing happens
+            ('2026-01-01', expected_leaves),
+            # Monthly accrual keeps going
+            ('2026-01-15', expected_leaves := expected_leaves + 2),
+            # Last accrual before level transition
+            ('2026-12-15', expected_leaves := expected_leaves + 10 * 2 + 2), # + 1 / 31 * 2
+            # Level transition: accrual happens
+            ('2026-12-16', expected_leaves := expected_leaves + 30 / 31 * 3),
+            # Carryover: nothing happens
+            ('2027-01-01', expected_leaves),
+            # Monthly accrual keeps going for the second level
+            ('2027-01-15', expected_leaves := expected_leaves + 3),
+        ]
+        for test_date, expected_days in assertions:
+            with freeze_time(test_date):
+                if str(test_date) == '2026-11-15':
+                    a = 3
                 allocation._update_accrual()
                 self.assert_virtual_leaves_equal(self.leave_type_day, expected_days, self.employee_emp, test_date, 2)
