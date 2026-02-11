@@ -592,6 +592,21 @@ class Website(Home):
         # name > tags > body
         # The lower the score, the higher it will be in the results
         # 0 is the best score
+        NAME_MATCH_PENALTY = 0
+        TAG_MATCH_PENALTY = 10
+        DESC_MATCH_PENALTY = 20
+        MISSING_TERM_PENALTY = 80
+        DESC_DISTANCE_MULTIPLIER = 1.2
+        NO_PROXIMITY_MATCH_PENALTY = 30
+
+        def get_description(res):
+            mapping = res.get('_mapping') or {}
+            desc_mapping = mapping.get('description')
+            field_name = desc_mapping.get('name') if isinstance(desc_mapping, dict) else None
+            if field_name:
+                return res.get(field_name) or ''
+            return ''
+
         def find_all(result_str, term):
             if not term:
                 return
@@ -612,20 +627,19 @@ class Website(Home):
             # Apply a penalty each time a term doesn't have a hit
             for t in terms:
                 if not hits[t]:
-                    penalty += 30
+                    penalty += NO_PROXIMITY_MATCH_PENALTY
                 else:
                     valid_terms_index[t] = 0
 
             if len(valid_terms_index) < 2:
                 return penalty
             
-            window_size = len(valid_terms_index)
             def compute_distance(indexes, sizes):
                 # We sort the index list and sum the distance between each words
                 # while taking into account the words sizes
-                sorted_indexes = sorted(indexes)
+                sorted_indexes_sizes = sorted(zip(indexes, sizes), key=lambda x: x[0])
                 res = 0
-                for prev_index, prev_size, index in zip(sorted_indexes, sizes, sorted_indexes[1:]):
+                for (prev_index, prev_size), (index, _) in zip(sorted_indexes_sizes, sorted_indexes_sizes[1:]):
                     res += index - (prev_index + prev_size)
                 return res
 
@@ -642,7 +656,6 @@ class Website(Home):
                     if valid_terms_index[t] + 1 < len(hits[t]):
                         next_indexes[t] = hits[t][valid_terms_index[t] + 1]
                         going_next = True
-                print("candidates", next_indexes)
                 if not going_next:
                     break
 
@@ -652,34 +665,20 @@ class Website(Home):
                 valid_terms_index[next_valid_term] += 1
                 # Recalculate the distance with the new chosen index 
                 indexes = [hits[t][valid_terms_index[t]] for t in valid_terms_index]
-                print("indexes", indexes)
                 distance = compute_distance(indexes, sizes)
                 if distance < best_distance:
                     best_distance = distance
-
-            if best_distance is None:
-                return penalty
-            else:
-                best_distance += penalty
+                    
+            best_distance += penalty
             return best_distance
-
-        NAME_MATCH_PENALTY = 0
-        TAG_MATCH_PENALTY = 10
-        DESC_MATCH_PENALTY = 20
-        MISSING_TERM_PENALTY = 80
-        # The name has the priority over the description,
-        # so at the same distance the name should have a better score
-        DESC_DISTANCE_MULTIPLIER = 1.2
-        NO_PROXIMITY_MATCH_PENALTY = 30
 
         scored_results = []
         term_list = [t for t in (phrase or '').lower().split() if t]
 
         for result in results:
-            desc = next((result.get(field) for field in ('arch', 'content', 'description') if result.get(field)), '')
+            desc = get_description(result).lower()
             name = (result.get('name') or '').lower()
-            desc = desc.lower()
-            score = NAME_MATCH_PENALTY
+            score = 0
             name_hits = {}
             desc_hits = {}
             for i, term in enumerate(term_list):
@@ -700,7 +699,6 @@ class Website(Home):
                     score += DESC_MATCH_PENALTY
                 else:
                     score += MISSING_TERM_PENALTY
-
             name_score = get_best_distance(term_list, name_hits)
             desc_score = get_best_distance(term_list, desc_hits)
             if desc_score:
@@ -710,7 +708,6 @@ class Website(Home):
                 score += min(candidates)
             else:
                 score += NO_PROXIMITY_MATCH_PENALTY
-            print("final score", score)
             scored_results.append((score, result))
 
         results = [res for score, res in sorted(scored_results, key=lambda x: x[0])]
