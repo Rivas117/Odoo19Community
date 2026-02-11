@@ -99,7 +99,7 @@ export class SearchBar extends Interaction {
                 Math.max(this.autocompleteMinWidth, parseInt(this.el.clientWidth)) * 0.22
             ),
             options: this.options,
-            better_sort: true,
+            sort_by_relevance: true,
         });
         const fieldNames = this.getFieldsNames();
         res.results.forEach((record) => {
