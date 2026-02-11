@@ -391,9 +391,7 @@ def iter_elements(root):
             yield node
 
 
-def fix_rendering_context(root: etree._ElementTree):
-    bound_variables = collect_bound_variables(root)
-
+def fix_template(root: etree._ElementTree, bound_variables):
     for attr in (
         "t-esc",
         "t-out",
@@ -421,6 +419,10 @@ def fix_rendering_context(root: etree._ElementTree):
                 process_dynamic_string(node, bound_variables, attr)
             if attr == "t-call":
                 process_dynamic_string(node, bound_variables, attr)
+            if attr == "t-ref":
+                process_dynamic_string(node, bound_variables, attr)
+            if attr == "t-slot":
+                process_dynamic_string(node, bound_variables, attr)
 
     process_t_att_attributes(root, bound_variables)
 
@@ -431,9 +433,26 @@ def fix_rendering_context(root: etree._ElementTree):
         if expr:
             node.set("expr", process_xpath_expr(expr, bound_variables))
 
+def fix_rendering_context(root: etree._ElementTree, vars):
+    template_nodes = set(root.xpath('//*[@t-name]'))
 
-def update_template(content: str):
-    result = update_etree(content, fix_rendering_context)
+    if template_nodes:
+        for template in template_nodes:
+            name = template.attrib['t-name']
+            bound_variables = collect_bound_variables(template) | set(vars.get(name, {}))
+
+            fix_template(template, bound_variables)
+
+    else:
+        bound_variables = collect_bound_variables(root)
+        fix_template(root, bound_variables)
+
+def update_template(content: str, vars):
+
+    def callback(tree):
+        fix_rendering_context(tree, vars)
+
+    result = update_etree(content, callback)
     return result
 
 
@@ -470,6 +489,16 @@ tests = [
         "name": "dynamic t-call",
         "content": """<t t-call="{{ getAuthMethodFormTemplate(state.authMethod) }}"/>""",
         "expected": """<t t-call="{{ this.getAuthMethodFormTemplate(this.state.authMethod) }}"/>""",
+    },
+    {
+        "name": "dynamic t-ref",
+        "content": """<t t-ref="{{ getAuthMethodFormTemplate(state.authMethod) }}"/>""",
+        "expected": """<t t-ref="{{ this.getAuthMethodFormTemplate(this.state.authMethod) }}"/>""",
+    },
+    {
+        "name": "dynamic t-slot",
+        "content": """<t t-slot="{{ d }}"/>""",
+        "expected": """<t t-slot="{{ this.d }}"/>""",
     },
     {
         "name": "t-model",
@@ -1134,8 +1163,8 @@ tests = [
 ]
 
 WHITELIST = [
-    # "t-att-class object syntax, variation2"
-    # "comments"
+    # "dynamic t-call"
+    # "simple t-set"
 ]
 
 if __name__ == "__main__":
@@ -1147,7 +1176,7 @@ if __name__ == "__main__":
         if WHITELIST and name not in WHITELIST:
             continue  # skip tests not in whitelist
         content = test["content"]
-        output = update_template(content)
+        output = update_template(content, {})
         name = test.get("name")
         if test["expected"] != output:
             fail += 1
@@ -1160,3 +1189,13 @@ if __name__ == "__main__":
             success += 1
     if not fail:
         print(f"Yep, {success} tests passed")
+
+
+    c1 = '<t t-name="abc"><t t-out="a"/><t t-out="b"/></t>'
+    e1 = '<t t-name="abc"><t t-out="a"/><t t-out="this.b"/></t>'
+    r1 = update_template(c1, { "abc": set(["a"])})
+
+    if r1 == e1:
+        print("success for vars")
+    else:
+        print("nope")
