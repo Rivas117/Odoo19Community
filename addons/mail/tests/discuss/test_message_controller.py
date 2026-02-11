@@ -107,6 +107,7 @@ class TestMessageController(HttpCaseWithUserDemo):
                     "name": "File 1",
                     "raw_access_token": limited_field_access_token(self.attachments[0], "raw"),
                     "res_name": "Test channel",
+                    "res_model": self.attachments[0].res_model,
                     "mimetype": "application/octet-stream",
                     "thread": {"id": self.channel.id, "model": "discuss.channel"},
                     "voice": False,
@@ -162,7 +163,12 @@ class TestMessageController(HttpCaseWithUserDemo):
                     "create_date": fields.Datetime.to_string(self.attachments[0].create_date),
                     "id": self.attachments[0].id,
                     "name": "File 1",
+<<<<<<< 4f2af832f3aad7c8ca9d7e22f111cffcbeadaae3
                     "raw_access_token": limited_field_access_token(self.attachments[0], "raw"),
+||||||| 6abc3e445d6cc7328e91d45b680419e39d0295a6
+=======
+                    "res_model": self.attachments[0].res_model,
+>>>>>>> 2d8d5283fb60748b00f04784f9548206e1730a4f
                     "res_name": "Test channel",
                     "mimetype": "application/octet-stream",
                     "thread": {"id": self.channel.id, "model": "discuss.channel"},
@@ -175,7 +181,12 @@ class TestMessageController(HttpCaseWithUserDemo):
                     "create_date": fields.Datetime.to_string(self.attachments[1].create_date),
                     "id": self.attachments[1].id,
                     "name": "File 2",
+<<<<<<< 4f2af832f3aad7c8ca9d7e22f111cffcbeadaae3
                     "raw_access_token": limited_field_access_token(self.attachments[1], "raw"),
+||||||| 6abc3e445d6cc7328e91d45b680419e39d0295a6
+=======
+                    "res_model": self.attachments[1].res_model,
+>>>>>>> 2d8d5283fb60748b00f04784f9548206e1730a4f
                     "res_name": "Test channel",
                     "mimetype": "application/octet-stream",
                     "thread": {"id": self.channel.id, "model": "discuss.channel"},
@@ -212,6 +223,7 @@ class TestMessageController(HttpCaseWithUserDemo):
                     "name": "File 1",
                     "raw_access_token": limited_field_access_token(self.attachments[0], "raw"),
                     "res_name": "Test channel",
+                    "res_model": self.attachments[0].res_model,
                     "mimetype": "application/octet-stream",
                     "thread": {"id": self.channel.id, "model": "discuss.channel"},
                     "voice": False,
@@ -225,6 +237,7 @@ class TestMessageController(HttpCaseWithUserDemo):
                     "name": "File 2",
                     "raw_access_token": limited_field_access_token(self.attachments[1], "raw"),
                     "res_name": "Test channel",
+                    "res_model": self.attachments[1].res_model,
                     "mimetype": "application/octet-stream",
                     "thread": {"id": self.channel.id, "model": "discuss.channel"},
                     "voice": False,
