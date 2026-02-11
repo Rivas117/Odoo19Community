@@ -160,6 +160,26 @@ class TestMailingTest(TestMassMailCommon):
             "Should use the value of the previous record's email_to as default",
         )
 
+    def test_mailing_test_remove_related_messages(self):
+        mailing = self.test_mailing_bl.with_env(self.env)
+        mailing.subject = 'Dummy Subject'
+        mailing_test = self.env['mailing.mailing.test'].create({
+            'email_to': 'test@test.com',
+            'mass_mailing_id': mailing.id,
+        })
+
+        with self.mock_mail_gateway(mail_unlink_sent=True):
+            mailing_test.send_mail_test()
+
+        test_subject = '[TEST] %s' % mailing.subject
+        self.assertSentEmail(
+            self.env.user.partner_id,
+            ['test@test.com'],
+            subject=test_subject,
+        )
+        self.assertFalse(self.env['mail.mail'].search([('subject', '=', test_subject)]))
+        self.assertFalse(self.env['mail.message'].search([('subject', '=', test_subject)]))
+
 
 @tagged('mailing_manage', 'twilio')
 class TestMailingSMSTest(TestMassSMSCommon, MockSmsTwilioApi):
