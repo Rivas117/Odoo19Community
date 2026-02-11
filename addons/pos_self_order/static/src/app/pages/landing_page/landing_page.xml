@@ -14,7 +14,7 @@
                 <div class="carousel-inner h-100 w-100">
                     <div t-foreach="selfOrder.config._self_ordering_image_home_ids" t-as="attachment" t-key="attachment.id"
                         t-attf-class="carousel-item h-100 w-100 {{activeImage}}">
-                        <video t-if="attachment.mimetype.startsWith('video/')" class="w-100 h-100 object-fit-contain" autoplay="true" loop="true">
+                        <video t-if="attachment.mimetype.startsWith('video/')" class="w-100 h-100 object-fit-contain" autoplay="true" muted="true" loop="true" playsinline="true">
                             <source t-attf-src="/web/image/ir.attachment/{{attachment.id}}/raw" t-att-type="attachment.mimetype" />
                         </video>
                         <div t-else="" class="h-100 w-100 img-background" t-attf-style="background-image: url('/web/image/ir.attachment/{{attachment.id}}/raw');"/>
