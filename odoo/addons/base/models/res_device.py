@@ -81,9 +81,10 @@ class ResDeviceLog(models.Model):
 
     @api.autovacuum
     def _gc_device_log(self):
-        # Keep the last device log
-        # (even if the session file no longer exists on the filesystem)
-        self.env.cr.execute("""
+        # Soft GC:
+        # Keep the last device log even if the session file
+        # no longer exists on the filesystem
+        query = """
             DELETE FROM res_device_log log1
             WHERE EXISTS (
                 SELECT 1 FROM res_device_log log2
@@ -93,7 +94,23 @@ class ResDeviceLog(models.Model):
                     AND log1.user_agent = log2.user_agent
                     AND log1.last_activity < log2.last_activity
             )
-        """)
+        """
+        params = ()
+
+        # Hard GC:
+        # Delete device logs if the last activity has been exceeded by a defined
+        # number of days (ensure the session file no longer exists on the filesystem)
+        if retention_days := self.env['ir.config_parameter'].get_int('base.res_device_log_retention_days'):
+            max_last_activity = self.env.cr.now() - timedelta(days=retention_days)
+            query += """
+                OR (
+                    log1.revoked IS TRUE
+                    AND log1.last_activity < %s
+                )
+            """
+            params = (max_last_activity,)
+
+        self.env.cr.execute(query, params)
         _logger.info('GC device logs delete %d entries', self.env.cr.rowcount)
 
     @api.autovacuum
