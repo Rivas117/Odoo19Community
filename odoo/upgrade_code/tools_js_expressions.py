@@ -372,11 +372,11 @@ T_ATTR_RE = re.compile(r"@t-([\w-]+)='(.*?)'")
 SKIP_XPATH_ATTRS = {"name", "ref", "set-slot", "slot"}  # attributes to skip
 
 
-def process_xpath_expr(expr, bound_variables):
+def process_xpath_expr(expr, bound_variables, skip_attr=SKIP_XPATH_ATTRS):
     def repl(match):
         attr_name = match.group(1)
         js_expr = match.group(2)
-        if attr_name in SKIP_XPATH_ATTRS:
+        if attr_name in skip_attr:
             # return original string unchanged
             return match.group(0)
 
@@ -478,7 +478,7 @@ def update_template(content: str, vars):
     return result
 
 
-def replace_x_path_only(content: str):
+def replace_x_path_only(content: str, variables: dict):
     def fix_xpath(root: etree._ElementTree):
         for node in root.xpath("//*[@t-inherit]"):
             attr = node.get("t-inherit")
@@ -486,14 +486,14 @@ def replace_x_path_only(content: str):
                 for xp in node.xpath(".//xpath[@expr]"):
                     expr = xp.get("expr")
                     if expr:
-                        xp.set("expr", process_xpath_expr(expr, {}))
+                        xp.set("expr", process_xpath_expr(expr, variables[attr], SKIP_XPATH_ATTRS.union({"call"})))
         return
 
     result = update_etree(content, fix_xpath)
     return result
 
 
-def _aggregate_vars(root: etree._ElementTree, vars):
+def _aggregate_call_vars(root: etree._ElementTree, vars):
     # Find all nodes with t-call="sometemplate"
     for call_node in root.xpath("//*[@t-call]"):
         template_name = call_node.get("t-call")
@@ -509,13 +509,43 @@ def _aggregate_vars(root: etree._ElementTree, vars):
             if var_name:
                 var_set.add(var_name)
 
+    for call_node in root.xpath("//*[@t-foreach]"):
+        print(call_node)
 
-def aggregate_vars(content: str, vars={}):
+
+def _aggregate_inside_vars(root: etree._ElementTree, inside_vars: dict[str, set[str]]):
+    def _add_var(var_set, name: str | None):
+        if not name:
+            return
+        name = name.strip()
+        var_set.add(name)
+
+    templates = root.xpath("//*[@t-name] | //template[@id]")
+    for tpl in templates:
+        tpl_name = tpl.get("t-name") or tpl.get("id")
+        if not tpl_name:
+            continue
+
+        var_set = inside_vars.setdefault(tpl_name, set())
+
+        # t-set introduces a local
+        for set_node in tpl.xpath(".//*[@t-set]"):
+            _add_var(var_set, set_node.get("t-set"))
+
+        # Loops introduce locals via t-as (and maybe an index var)
+        for loop_node in tpl.xpath(".//*[@t-foreach] | .//*[@t-for-each]"):
+            _add_var(var_set, loop_node.get("t-as"))
+            _add_var(var_set, loop_node.get("t-foreach-index") or loop_node.get("t-index"))
+
+
+def aggregate_vars(content: str, vars={}, inside_vars={}):
     def callback(tree):
-        _aggregate_vars(tree, vars)
+        _aggregate_call_vars(tree, vars)
+        _aggregate_inside_vars(tree, inside_vars)
 
     update_etree(content, callback)
-    return vars
+    return vars, inside_vars
+
 
 
 # ------------------------------------------------------------------------------
