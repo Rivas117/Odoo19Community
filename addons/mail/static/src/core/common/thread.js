@@ -121,7 +121,7 @@ export class Thread extends Component {
                     this.smoothScrollingDeferred,
                 ]);
                 if (this.loadOlderState.isVisible) {
-                    toRaw(this.props.thread).fetchMoreMessages();
+                    toRaw(this.props.thread).fetchMoreMessages({ env: this.env });
                 }
             },
             { ready: false }
@@ -134,7 +134,7 @@ export class Thread extends Component {
                     this.smoothScrollingDeferred,
                 ]);
                 if (this.loadNewerState.isVisible) {
-                    toRaw(this.props.thread).fetchMoreMessages("newer");
+                    toRaw(this.props.thread).fetchMoreMessages({ epoch: "newer", env: this.env });
                 }
             },
             { ready: false }
@@ -173,10 +173,9 @@ export class Thread extends Component {
         useEffect(
             () => {
                 if (this.props.thread.highlightMessage && this.state.mountedAndLoaded) {
-                    this.messageHighlight?.highlightMessage(
-                        this.props.thread.highlightMessage,
-                        this.props.thread
-                    );
+                    this.messageHighlight?.highlightMessage(this.props.thread.highlightMessage, {
+                        env: this.env,
+                    });
                     this.props.thread.highlightMessage = null;
                 }
             },
@@ -466,7 +465,7 @@ export class Thread extends Component {
     }
 
     fetchMessages() {
-        toRaw(this.props.thread).fetchNewMessages();
+        toRaw(this.props.thread).fetchNewMessages({ env: this.env });
     }
 
     get viewportEl() {
@@ -491,7 +490,7 @@ export class Thread extends Component {
     }
 
     onClickLoadOlder() {
-        this.props.thread.fetchMoreMessages();
+        this.props.thread.fetchMoreMessages({ env: this.env });
     }
 
     async onClickPreferences() {
@@ -523,7 +522,7 @@ export class Thread extends Component {
     async jumpToPresent({ immediate = false } = {}) {
         this.messageHighlight?.clear();
         if (!immediate || this.props.thread.loadNewer) {
-            await this.props.thread.loadAround();
+            await this.props.thread.loadAround(undefined, { env: this.env });
             this.props.thread.loadNewer = false;
             this.state.showJumpPresent = false;
         }
