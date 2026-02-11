@@ -2,10 +2,14 @@ import { Thread } from "@mail/core/common/thread_model";
 import { patch } from "@web/core/utils/patch";
 
 patch(Thread.prototype, {
-    /** @param {string[]} requestList */
-    async fetchThreadData(requestList) {
+    /**
+     * @param {string[]} requestList
+     * @param {Object} [options]
+     * @param {import("@web/env").OdooEnv} [options.env]
+     */
+    async fetchThreadData(requestList, { env } = {}) {
         if (requestList.includes("messages")) {
-            this.fetchNewMessages();
+            this.fetchNewMessages({ env });
         }
         await this.store.fetchStoreData("mail.thread", {
             access_params: this.rpcParams,
